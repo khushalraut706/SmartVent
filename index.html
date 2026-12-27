@@ -2021,7 +2021,7 @@ const analyzeUploadedImage = async () => {
 
             confidencePercent: confidence + "%",
 
-            animalType: "Dog",
+            animalType: data.animal,
 
             risk: risk,
 
@@ -2032,7 +2032,7 @@ const analyzeUploadedImage = async () => {
                     ? data.treatment.join(", ")
                     : data.treatment || "",
 
-            modelVersion: "Dog Disease CNN",
+           modelVersion: "Unified Animal Disease Model",
 
             processingTime: "AI",
 

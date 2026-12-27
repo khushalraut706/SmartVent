@@ -35,7 +35,7 @@ UNIFIED_MODEL_PATH = os.path.join(
 
 CLASS_PATH = os.path.join(
     MODEL_DIR,
-    "unified_class_indices.json"
+    "unified_class_names.json"
 )
 
 DOG_MODEL_PATH = os.path.join(
@@ -120,6 +120,11 @@ DISEASE_INFO = {
 # LOAD MODEL
 # ==========================================
 
+
+# ==========================================
+# LOAD MODEL
+# ==========================================
+
 model = None
 classes = []
 model_type = None
@@ -133,17 +138,14 @@ if os.path.exists(UNIFIED_MODEL_PATH) and os.path.exists(CLASS_PATH):
         compile=False
     )
 
-    with open(CLASS_PATH, "r") as f:
-        class_indices = json.load(f)
+    # Load class names from JSON list
+    with open(CLASS_PATH, "r", encoding="utf-8") as f:
+        classes = json.load(f)
 
-    # Convert class-name:index mapping into index:name
-    classes = [
-        name
-        for name, index in sorted(
-            class_indices.items(),
-            key=lambda item: item[1]
+    if not isinstance(classes, list):
+        raise ValueError(
+            "Invalid class names file. Expected a JSON list."
         )
-    ]
 
     model_type = "unified"
 
@@ -165,12 +167,14 @@ elif os.path.exists(DOG_MODEL_PATH):
     print("Dog Model Loaded Successfully")
 
 else:
+
     raise FileNotFoundError(
-        "No trained model found. Please train a model first."
+        "No trained model found. Please check the model files."
     )
 
 print("Model Type:", model_type)
 print("Detected Classes:", classes)
+
 
 # ==========================================
 # HOME
