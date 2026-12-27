@@ -1,0 +1,2465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SmartVent AI | Animal Health Monitoring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+/* ==========================================
+   CSS VARIABLES & RESET
+   ========================================== */
+:root {
+  --bg: #060d12;
+  --surface: #0d1a22;
+  --surface2: #122030;
+  --border: #1e3345;
+  --teal: #00c4b4;
+  --teal-dim: #00897b;
+  --accent: #00e5c8;
+  --warn: #ffb547;
+  --danger: #ff5252;
+  --good: #69f0ae;
+  --text: #e0f0f4;
+  --text-muted: #6b8fa3;
+  --card-shadow: 0 8px 32px rgba(0,196,180,0.08);
+  --radius: 16px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Space Grotesk', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:var(--surface); }
+::-webkit-scrollbar-thumb { background:var(--teal-dim); border-radius:3px; }
+
+/* ==========================================
+   HEADER / NAV
+   ========================================== */
+header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  background: rgba(6,13,18,0.92);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 5%;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--teal);
+  letter-spacing: -0.5px;
+}
+
+.logo-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--teal), #006d63);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+nav a {
+  color: var(--text-muted);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+nav a:hover {
+  color: var(--text);
+  background: var(--surface2);
+  border-color: var(--border);
+}
+
+nav a.active {
+  color: var(--teal);
+  background: rgba(0,196,180,0.1);
+  border-color: rgba(0,196,180,0.3);
+}
+
+.nav-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 16px;
+}
+
+.user-badge {
+  background: rgba(0,196,180,0.12);
+  border: 1px solid rgba(0,196,180,0.3);
+  color: var(--teal);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.btn-logout {
+  background: rgba(255,82,82,0.1);
+  border: 1px solid rgba(255,82,82,0.3);
+  color: #ff7070;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.btn-logout:hover { background: rgba(255,82,82,0.2); }
+
+/* Mobile hamburger */
+.hamburger { display: none; cursor: pointer; flex-direction: column; gap: 5px; }
+.hamburger span { width: 22px; height: 2px; background: var(--text); border-radius: 2px; transition: all 0.3s; }
+
+/* ==========================================
+   PAGES
+   ========================================== */
+.page { display:none; padding: 84px 5% 60px; min-height: 100vh; }
+.page.active { display:block; }
+
+/* ==========================================
+   LOGIN / REGISTER
+   ========================================== */
+.auth-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 64px);
+  padding: 40px 5%;
+}
+
+.auth-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 900px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+}
+
+.auth-brand {
+  background: linear-gradient(160deg, #0d2a38, #082018);
+  padding: 50px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-brand::before {
+  content: '';
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(0,196,180,0.15) 0%, transparent 70%);
+  top: -80px; right: -80px;
+}
+
+.auth-brand h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.auth-brand h1 span { color: var(--teal); }
+
+.auth-brand p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.feature-list { list-style: none; }
+.feature-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 10px;
+}
+.feature-list li::before {
+  content: '✓';
+  color: var(--teal);
+  font-weight: 700;
+  min-width: 16px;
+}
+
+.auth-form-wrap {
+  padding: 50px 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.auth-form-wrap h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.auth-form-wrap p.sub {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 28px;
+}
+
+.form-group { margin-bottom: 16px; }
+.form-group label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.form-group input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.form-group input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(0,196,180,0.12);
+}
+
+.form-group input::placeholder { color: var(--text-muted); }
+
+.btn-primary {
+  width: 100%;
+  background: linear-gradient(135deg, var(--teal), var(--teal-dim));
+  color: #000;
+  border: none;
+  border-radius: 10px;
+  padding: 12px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+  letter-spacing: 0.3px;
+}
+
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+.auth-switch {
+  text-align: center;
+  margin-top: 20px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.auth-switch a {
+  color: var(--teal);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.msg { margin-top: 12px; font-size: 0.85rem; padding: 10px 14px; border-radius: 8px; }
+.msg.success { background: rgba(105,240,174,0.1); color: var(--good); border: 1px solid rgba(105,240,174,0.2); }
+.msg.error { background: rgba(255,82,82,0.1); color: var(--danger); border: 1px solid rgba(255,82,82,0.2); }
+
+.demo-hint {
+  background: rgba(0,196,180,0.08);
+  border: 1px solid rgba(0,196,180,0.2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.demo-hint span { color: var(--teal); font-family: 'JetBrains Mono', monospace; }
+
+/* ==========================================
+   HERO
+   ========================================== */
+.hero {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  padding: 80px 5%;
+}
+
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,196,180,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(0,196,180,0.1);
+  border: 1px solid rgba(0,196,180,0.3);
+  color: var(--teal);
+  padding: 6px 16px;
+  border-radius: 30px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-bottom: 24px;
+  letter-spacing: 0.5px;
+}
+
+.pulse-dot {
+  width: 7px; height: 7px;
+  background: var(--teal);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50% { opacity:0.5; transform:scale(1.4); }
+}
+
+.hero h1 {
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
+  margin-bottom: 20px;
+}
+
+.hero h1 .grad {
+  background: linear-gradient(135deg, var(--teal), #4cffea, var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  max-width: 550px;
+  margin: 0 auto 36px;
+  line-height: 1.7;
+}
+
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+.btn-hero {
+  padding: 14px 32px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s;
+  border: none;
+}
+
+.btn-hero-primary {
+  background: linear-gradient(135deg, var(--teal), var(--teal-dim));
+  color: #000;
+}
+
+.btn-hero-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-hero:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,196,180,0.25); }
+
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 60px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hero-stat { text-align: center; }
+.hero-stat .num {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--teal);
+  font-family: 'JetBrains Mono', monospace;
+}
+.hero-stat .label { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ==========================================
+   CARDS & GRID
+   ========================================== */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.section-header h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.section-header p { color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--card-shadow);
+  transition: border-color 0.2s;
+}
+
+.card:hover { border-color: var(--teal-dim); }
+
+/* ==========================================
+   SENSOR CARDS
+   ========================================== */
+.sensor-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s;
+}
+
+.sensor-card.alert-card { border-color: rgba(255,82,82,0.5); }
+.sensor-card.warn-card { border-color: rgba(255,181,71,0.5); }
+
+.sensor-card::after {
+  content: '';
+  position: absolute;
+  right: -20px; bottom: -20px;
+  width: 100px; height: 100px;
+  background: radial-gradient(circle, rgba(0,196,180,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.sensor-top { display:flex; align-items:center; justify-content:space-between; }
+
+.sensor-icon {
+  width: 40px; height: 40px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  background: rgba(0,196,180,0.12);
+}
+
+.sensor-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+}
+
+.sensor-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-good { background: rgba(105,240,174,0.12); color: var(--good); }
+.badge-warn { background: rgba(255,181,71,0.12); color: var(--warn); }
+.badge-danger { background: rgba(255,82,82,0.12); color: var(--danger); }
+.badge-info { background: rgba(0,196,180,0.12); color: var(--teal); }
+
+/* ==========================================
+   ALERTS BAR
+   ========================================== */
+.alerts-bar {
+  background: rgba(255,82,82,0.08);
+  border: 1px solid rgba(255,82,82,0.25);
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 24px;
+  display: none;
+}
+
+.alerts-bar.has-alerts { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+/* ==========================================
+   CHARTS
+   ========================================== */
+.chart-container {
+  position: relative;
+  height: 240px;
+}
+
+/* ==========================================
+   UPLOAD / IMAGE DETECTION
+   ========================================== */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 48px;
+  text-align: center;
+  transition: all 0.25s;
+  cursor: pointer;
+  background: var(--surface);
+}
+
+.upload-zone:hover, .upload-zone.drag-over {
+  border-color: var(--teal);
+  background: rgba(0,196,180,0.04);
+}
+
+.upload-icon { font-size: 3rem; margin-bottom: 16px; opacity: 0.6; }
+.upload-zone h3 { font-size: 1rem; font-weight: 600; margin-bottom: 6px; }
+.upload-zone p { color: var(--text-muted); font-size: 0.85rem; }
+
+.upload-zone input[type="file"] { display: none; }
+
+.result-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+}
+
+.result-disease {
+  font-size: 1.6rem;
+  font-weight: 700;
+  margin: 12px 0;
+  letter-spacing: -0.5px;
+}
+
+.confidence-bar {
+  background: var(--surface2);
+  border-radius: 6px;
+  height: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.confidence-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--teal), var(--accent));
+  transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animal-selector {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.animal-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+}
+
+.animal-btn.selected {
+  border-color: var(--teal);
+  background: rgba(0,196,180,0.12);
+  color: var(--teal);
+}
+
+/* ==========================================
+   CAMERA
+   ========================================== */
+.camera-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+video {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: #000;
+  display: block;
+}
+
+canvas { display: none; }
+
+.camera-controls { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* ==========================================
+   HISTORY TABLE
+   ========================================== */
+.history-table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+thead tr {
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 10px 16px;
+  text-align: left;
+}
+
+td {
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(30,51,69,0.5);
+  color: var(--text);
+}
+
+tbody tr:hover { background: var(--surface2); }
+
+/* ==========================================
+   CHATBOT
+   ========================================== */
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.chat-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chat-avatar {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--teal), var(--teal-dim));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-msg {
+  max-width: 80%;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  animation: fadeUp 0.3s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+.chat-msg.bot {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+}
+
+.chat-msg.user {
+  background: rgba(0,196,180,0.15);
+  border: 1px solid rgba(0,196,180,0.25);
+  color: var(--text);
+  border-bottom-right-radius: 4px;
+  align-self: flex-end;
+}
+
+.chat-input-row {
+  padding: 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.chat-input-row input:focus { border-color: var(--teal); }
+
+.btn-send {
+  background: var(--teal);
+  border: none;
+  border-radius: 10px;
+  width: 44px; height: 44px;
+  cursor: pointer;
+  font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.btn-send:hover { filter: brightness(1.1); }
+
+.chat-suggestions {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 12px;
+  flex-wrap: wrap;
+}
+
+.suggestion-chip {
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-muted);
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.suggestion-chip:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+
+/* ==========================================
+   ADMIN PANEL
+   ========================================== */
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-mini {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  text-align: center;
+}
+
+.stat-mini .n {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+.stat-mini .l { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ==========================================
+   ABOUT
+   ========================================== */
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-top: 32px;
+}
+
+.about-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+}
+
+.about-card .icon { font-size: 2rem; margin-bottom: 14px; }
+.about-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.about-card p { color: var(--text-muted); font-size: 0.875rem; line-height: 1.7; }
+
+/* ==========================================
+   CONTACT
+   ========================================== */
+.contact-card {
+  max-width: 600px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px;
+  margin: 0 auto;
+}
+
+/* ==========================================
+   LOADER / SPINNER
+   ========================================== */
+.spinner {
+  width: 24px; height: 24px;
+  border: 2px solid rgba(0,196,180,0.2);
+  border-top-color: var(--teal);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6,13,18,0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999;
+  backdrop-filter: blur(4px);
+}
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 24px 5%;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+/* ==========================================
+   UTILS
+   ========================================== */
+.mt-24 { margin-top: 24px; }
+.mt-16 { margin-top: 16px; }
+.mb-16 { margin-bottom: 16px; }
+.flex { display: flex; }
+.items-center { align-items: center; }
+.gap-12 { gap: 12px; }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 0.85rem; }
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+
+.btn-sm {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-sm:hover { border-color: var(--teal); color: var(--teal); }
+.btn-sm.danger { border-color: rgba(255,82,82,0.3); color: var(--danger); }
+.btn-sm.danger:hover { background: rgba(255,82,82,0.1); }
+
+/* ==========================================
+   VENTILATION STATUS
+   ========================================== */
+.vent-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-top: 16px;
+}
+
+.vent-icon {
+  font-size: 2rem;
+  animation: none;
+}
+
+.vent-icon.spinning { animation: slowspin 2s linear infinite; }
+@keyframes slowspin { to { transform: rotate(360deg); } }
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
+@media (max-width: 768px) {
+  .auth-container { grid-template-columns: 1fr; }
+  .auth-brand { display: none; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 2rem; }
+  nav { display: none; }
+  nav.open {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 64px; left: 0; right: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px;
+    z-index: 99;
+  }
+  .hamburger { display: flex; }
+  .page { padding: 84px 4% 60px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================
+     HEADER
+     ========================================== -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🐾</div>
+    SmartVent AI
+  </div>
+
+  <nav id="mainNav">
+    <a onclick="showPage('home')" id="nav-home">Home</a>
+    <a onclick="showPage('about')" id="nav-about">About</a>
+    <a onclick="showPage('dashboard')" id="nav-dashboard">Dashboard</a>
+    <a onclick="showPage('camera')" id="nav-camera">Camera</a>
+    <a onclick="showPage('upload')" id="nav-upload">Detect</a>
+    <a onclick="showPage('history')" id="nav-history">History</a>
+    <a onclick="showPage('chatbot')" id="nav-chatbot">AI Chat</a>
+    <a onclick="showPage('admin')" id="nav-admin" style="display:none">Admin</a>
+    <a onclick="showPage('contact')" id="nav-contact">Contact</a>
+  </nav>
+
+  <div class="nav-user" id="navUser" style="display:none">
+    <span class="user-badge" id="navUsername">user</span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="hamburger" onclick="toggleMobileNav()" id="hamburger">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- ==========================================
+     LOGIN PAGE
+     ========================================== -->
+<section id="login" class="page active">
+  <div class="auth-wrap">
+    <div class="auth-container">
+      <div class="auth-brand">
+        <h1>Monitor. Detect. <span>Protect.</span></h1> 
+        <p>AI-powered animal health monitoring with real-time IoT ventilation control and disease detection.</p>
+        <ul class="feature-list">
+          <li>Real-time sensor monitoring</li>
+          <li>AI disease detection from images</li>
+          <li>Smart ventilation automation</li>
+          <li>Instant email alerts</li>
+          <li>AI health chatbot</li>
+        </ul>
+      </div>
+      <div class="auth-form-wrap">
+        <h2>Welcome back</h2>
+        <p class="sub">Sign in to your SmartVent dashboard</p>
+
+        <div class="form-group">
+          <label>Username or Email</label>
+          <input id="loginUser" placeholder="admin" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"
+            onkeydown="if(event.key==='Enter')loginUser_submit()">
+        </div>
+
+        <button class="btn-primary" id="loginBtn" onclick="loginUser_submit()">Sign In</button>
+        <div id="loginMsg"></div>
+
+        <div class="demo-hint">
+          Demo credentials — Admin: <span>admin / Admin@1234</span>
+        </div>
+        <div class="auth-switch">
+          Don't have an account? <a onclick="showPage('register')">Register here</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     REGISTER PAGE
+     ========================================== -->
+<section id="register" class="page">
+  <div class="auth-wrap">
+    <div class="auth-container">
+      <div class="auth-brand">
+        <h1>Join <span>SmartVent AI</span></h1>
+        <p>Create your account to start monitoring animal health with cutting-edge AI.</p>
+        <ul class="feature-list">
+          <li>Free to register</li>
+          <li>Instant AI disease analysis</li>
+          <li>Detection history & reports</li>
+          <li>Email alerts for high risks</li>
+        </ul>
+      </div>
+      <div class="auth-form-wrap">
+        <h2>Create account</h2>
+        <p class="sub">Get started with SmartVent AI today</p>
+
+        <div class="form-group">
+          <label>Username</label>
+          <input id="regUser" placeholder="johndoe">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input id="regEmail" type="email" placeholder="john@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input id="regPass" type="password" placeholder="Min 6 characters"
+            onkeydown="if(event.key==='Enter')registerUser()">
+        </div>
+
+        <button class="btn-primary" id="regBtn" onclick="registerUser()">Create Account</button>
+        <div id="regMsg"></div>
+
+        <div class="auth-switch">
+          Already have an account? <a onclick="showPage('login')">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     HOME PAGE
+     ========================================== -->
+<section id="home" class="page">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-tag"><div class="pulse-dot"></div> Live System Active</div>
+    <h1>Smart Ventilation &<br><span class="grad">Animal Health AI</span></h1>
+    <p>Real-time IoT monitoring, AI-powered disease detection, and automated ventilation for animal shelters.</p>
+    <div class="hero-actions">
+      <button class="btn-hero btn-hero-primary" onclick="showPage('dashboard')">📊 Live Dashboard</button>
+      <button class="btn-hero btn-hero-secondary" onclick="showPage('upload')">🔬 Detect Disease</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="heroDetections">—</div><div class="label">Detections Made</div></div>
+      <div class="hero-stat"><div class="num">4</div><div class="label">Animal Types</div></div>
+      <div class="hero-stat"><div class="num">24/7</div><div class="label">Monitoring</div></div>
+      <div class="hero-stat"><div class="num">AI</div><div class="label">Powered</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     ABOUT PAGE
+     ========================================== -->
+<section id="about" class="page">
+  <div class="section-header">
+    <div>
+      <h2>About the Project</h2>
+      <p>Final Year B.E. Engineering Project — AI & ML</p>
+    </div>
+  </div>
+  <p style="color:var(--text-muted);line-height:1.8;max-width:700px">
+    SmartVent AI is an end-to-end animal health monitoring system integrating IoT sensors, computer vision,
+    and machine learning to detect diseases in livestock and pets, automate shelter ventilation,
+    and alert caretakers in real-time. Built with Node.js, MongoDB, and Python TensorFlow.
+  </p>
+  <div class="about-grid">
+    <div class="about-card"><div class="icon">🌡️</div><h3>IoT Sensor Monitoring</h3><p>Real-time temperature, humidity, air quality, CO₂, and ammonia monitoring with automated ventilation response.</p></div>
+    <div class="about-card"><div class="icon">🧠</div><h3>AI Disease Detection</h3><p>Upload animal images for instant AI analysis. Detects rabies, FMD, distemper, mastitis, and 10+ more diseases.</p></div>
+    <div class="about-card"><div class="icon">🚨</div><h3>Smart Alerts</h3><p>Instant email notifications for high-risk disease detections and environmental threshold breaches.</p></div>
+    <div class="about-card"><div class="icon">📊</div><h3>Analytics Dashboard</h3><p>Historical trends, detection statistics, and ventilation performance charts powered by Chart.js.</p></div>
+    <div class="about-card"><div class="icon">🤖</div><h3>AI Health Chatbot</h3><p>Ask questions about animal diseases, symptoms, and treatments. Powered by Claude AI.</p></div>
+    <div class="about-card"><div class="icon">🔐</div><h3>Secure & Role-Based</h3><p>JWT authentication, bcrypt password hashing, admin panel, and role-based access control.</p></div>
+  </div>
+  <div class="card mt-24" style="max-width:500px">
+    <h3 style="margin-bottom:12px">Tech Stack</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <span class="badge badge-info">Node.js + Express</span>
+      <span class="badge badge-info">MongoDB</span>
+      <span class="badge badge-info">JWT Auth</span>
+      <span class="badge badge-info">Python + TensorFlow</span>
+      <span class="badge badge-info">Chart.js</span>
+      <span class="badge badge-info">Multer</span>
+      <span class="badge badge-info">NodeMailer</span>
+      
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     DASHBOARD PAGE
+     ========================================== -->
+<section id="dashboard" class="page">
+  <div class="section-header">
+    <div>
+      <h2>Live Monitoring Dashboard</h2>
+      <p id="dashLastUpdate">Fetching data...</p>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="badge badge-info" id="dataSourceBadge">IoT Simulated</span>
+      <button class="btn-sm" onclick="refreshDashboard()">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alerts-bar" id="alertsBar"></div>
+
+  <!-- Sensor Cards -->
+  <div class="grid-4" id="sensorGrid">
+    <div class="sensor-card">
+      <div class="sensor-top">
+        <span class="sensor-label">Temperature</span>
+        <div class="sensor-icon">🌡️</div>
+      </div>
+      <div class="sensor-value" id="dashTemp">—</div>
+      <span class="badge badge-good" id="dashTempBadge">Loading</span>
+    </div>
+    <div class="sensor-card">
+      <div class="sensor-top">
+        <span class="sensor-label">Humidity</span>
+        <div class="sensor-icon">💧</div>
+      </div>
+      <div class="sensor-value" id="dashHumidity">—</div>
+      <span class="badge badge-good" id="dashHumidBadge">Loading</span>
+    </div>
+    <div class="sensor-card">
+      <div class="sensor-top">
+        <span class="sensor-label">Air Quality (AQI)</span>
+        <div class="sensor-icon">💨</div>
+      </div>
+      <div class="sensor-value" id="dashAQ">—</div>
+      <span class="badge badge-good" id="dashAQBadge">Loading</span>
+    </div>
+    <div class="sensor-card">
+      <div class="sensor-top">
+        <span class="sensor-label">CO₂ Level</span>
+        <div class="sensor-icon">🌿</div>
+      </div>
+      <div class="sensor-value" id="dashCO2">—</div>
+      <span class="badge badge-good" id="dashCO2Badge">Normal</span>
+    </div>
+  </div>
+
+  <!-- Ventilation Status -->
+  <div class="vent-status mt-24">
+    <div class="vent-icon" id="ventIcon">🌀</div>
+    <div>
+      <div style="font-weight:700;font-size:1rem">Ventilation System</div>
+      <div class="text-muted text-sm" id="ventDesc">Checking status...</div>
+    </div>
+    <div style="margin-left:auto">
+      <span class="badge" id="ventBadge">—</span>
+    </div>
+    <div style="margin-left:16px">
+      <div class="text-sm text-muted">Fan Speed</div>
+      <div class="font-mono" style="font-size:1.2rem;font-weight:700" id="ventFanSpeed">0%</div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="grid-2 mt-24">
+    <div class="card">
+      <h3 style="margin-bottom:16px;font-size:0.95rem">Temperature & Humidity (24h)</h3>
+      <div class="chart-container">
+        <canvas id="sensorChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:16px;font-size:0.95rem">Disease Risk Summary</h3>
+      <div class="chart-container">
+        <canvas id="riskChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Detections -->
+  <div class="card mt-24">
+    <h3 style="margin-bottom:16px;font-size:0.95rem">Recent Disease Detections</h3>
+    <div class="history-table-wrap">
+      <table id="recentDetectionsTable">
+        <thead><tr><th>Disease</th><th>Animal</th><th>Risk</th><th>Confidence</th><th>Time</th></tr></thead>
+        <tbody id="recentDetectionsTbody"><tr><td colspan="5" style="color:var(--text-muted);text-align:center;padding:20px">No detections yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     CAMERA PAGE
+     ========================================== -->
+<section id="camera" class="page">
+  <div class="section-header">
+    <div><h2>Live Camera Detection</h2><p>Capture and analyze frames in real-time</p></div>
+  </div>
+  <div class="camera-wrap">
+    <video id="cameraVideo" autoplay muted playsinline></video>
+    <canvas id="captureCanvas"></canvas>
+    <div class="camera-controls">
+      <button class="btn-sm" onclick="startCamera()">📷 Start Camera</button>
+      <button class="btn-sm" onclick="captureAndAnalyze()">🔬 Capture & Analyze</button>
+      <button class="btn-sm danger" onclick="stopCamera()">⏹ Stop</button>
+    </div>
+    <div class="result-card" id="cameraResult" style="display:none;max-width:560px;width:100%">
+      <h3>Detection Result</h3>
+      <div class="result-disease" id="cameraDisease">—</div>
+      <div class="confidence-bar"><div class="confidence-fill" id="cameraConfFill" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <span id="cameraConf" class="text-sm text-muted">—</span>
+        <span id="cameraRiskBadge" class="badge">—</span>
+      </div>
+      <p id="cameraRec" class="text-sm text-muted mt-16" style="line-height:1.6"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     UPLOAD / DETECT PAGE
+     ========================================== -->
+<section id="upload" class="page">
+  <div class="section-header">
+    <div><h2>AI Disease Detection</h2><p>Upload an animal image for instant AI analysis</p></div>
+  </div>
+
+  <!-- Animal Type Selector -->
+  <div class="mb-16">
+    <p class="text-sm text-muted mb-16">Select animal type (optional — helps accuracy):</p>
+    <div class="animal-selector">
+      <button class="animal-btn selected" data-animal="" onclick="selectAnimal(this)">🐾 Auto-Detect</button>
+      <button class="animal-btn" data-animal="Dog" onclick="selectAnimal(this)">🐕 Dog</button>
+      <button class="animal-btn" data-animal="Cow" onclick="selectAnimal(this)">🐄 Cow</button>
+      <button class="animal-btn" data-animal="Poultry" onclick="selectAnimal(this)">🐔 Poultry</button>
+      <button class="animal-btn" data-animal="Goat" onclick="selectAnimal(this)">🐐 Goat</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+        ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+        <div class="upload-icon">📁</div>
+        <h3>Click or drag & drop image</h3>
+        <p>Supports JPG, PNG, WebP — Max 10MB</p>
+      </div>
+      <img id="imagePreview" style="display:none;width:100%;border-radius:12px;margin-top:16px;max-height:300px;object-fit:cover">
+        <button type="button" class="btn-primary" id="analyzeBtn" onclick="analyzeUploadedImage()">
+        🔬 Analyze Image
+      </button>
+    </div>
+
+    <div class="result-card" id="uploadResultCard">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+        <div class="spinner" id="uploadSpinner" style="display:none"></div>
+        <h3>AI Detection Result</h3>
+      </div>
+
+      <div id="uploadResultContent" style="color:var(--text-muted)">
+        <p>Upload an image and click Analyze to see results.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     HISTORY PAGE
+     ========================================== -->
+<section id="history" class="page">
+  <div class="section-header">
+    <div><h2>Detection History</h2><p>All your past disease detections</p></div>
+    <div style="display:flex;gap:10px">
+      <select id="historyFilter" class="btn-sm" onchange="loadHistory()" style="cursor:pointer">
+        <option value="">All Risks</option>
+        <option value="High">High Risk</option>
+        <option value="Medium">Medium Risk</option>
+        <option value="Low">Low Risk</option>
+      </select>
+      <button class="btn-sm" onclick="loadHistory()">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="grid-4 mb-16" id="historyStats">
+    <div class="sensor-card"><div class="sensor-label">Total Scans</div><div class="sensor-value" id="hTotal">—</div></div>
+    <div class="sensor-card"><div class="sensor-label">High Risk</div><div class="sensor-value" id="hHigh" style="color:var(--danger)">—</div></div>
+    <div class="sensor-card"><div class="sensor-label">Medium Risk</div><div class="sensor-value" id="hMedium" style="color:var(--warn)">—</div></div>
+    <div class="sensor-card"><div class="sensor-label">Healthy</div><div class="sensor-value" id="hLow" style="color:var(--good)">—</div></div>
+  </div>
+
+  <!-- History Chart -->
+  <div class="card mb-16">
+    <h3 style="margin-bottom:16px;font-size:0.95rem">Detections Last 7 Days</h3>
+    <div class="chart-container">
+      <canvas id="historyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- History Table -->
+  <div class="card">
+    <div class="history-table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Disease</th><th>Animal</th><th>Risk</th><th>Confidence</th><th>Date</th></tr></thead>
+        <tbody id="historyTbody">
+          <tr><td colspan="6" style="color:var(--text-muted);text-align:center;padding:24px">Loading history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="historyPagination" style="display:flex;gap:10px;justify-content:center;margin-top:16px"></div>
+  </div>
+</section>
+
+<!-- ==========================================
+     CHATBOT PAGE
+     ========================================== -->
+<section id="chatbot" class="page">
+  <div class="section-header">
+    <div><h2>AI Health Chatbot</h2><p>Ask anything about animal diseases and ventilation</p></div>
+  </div>
+  <div style="max-width:720px">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <div style="font-weight:700;font-size:0.9rem">SmartVent Health Assistant</div>
+          <div class="text-sm text-muted">Powered by AI · Always consult a vet for serious cases</div>
+        </div>
+        <div class="badge badge-good" style="margin-left:auto">Online</div>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg bot">
+          👋 Hello! I'm your SmartVent AI assistant. Ask me about animal diseases, symptoms, treatments, or ventilation tips!
+        </div>
+      </div>
+
+      <div class="chat-suggestions">
+        <button class="suggestion-chip" onclick="chatAsk('What is rabies?')">What is rabies?</button>
+        <button class="suggestion-chip" onclick="chatAsk('Symptoms of FMD in cows')">FMD in cows</button>
+        <button class="suggestion-chip" onclick="chatAsk('Best ventilation for poultry')">Poultry ventilation</button>
+        <button class="suggestion-chip" onclick="chatAsk('Normal temperature for dogs')">Dog temperature</button>
+      </div>
+
+      <div class="chat-input-row">
+        <input id="chatInput" placeholder="Ask about animal health..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn-send" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     ADMIN PAGE
+     ========================================== -->
+<section id="admin" class="page">
+  <div class="section-header">
+    <div><h2>⚙️ Admin Panel</h2><p>System overview and user management</p></div>
+    <button class="btn-sm" onclick="loadAdmin()">⟳ Refresh</button>
+  </div>
+
+  <div class="admin-stats" id="adminStats">
+    <div class="stat-mini"><div class="n" id="adminTotalUsers">—</div><div class="l">Total Users</div></div>
+    <div class="stat-mini"><div class="n" id="adminTotalDet">—</div><div class="l">Total Detections</div></div>
+    <div class="stat-mini"><div class="n" id="adminHighRisk" style="color:var(--danger)">—</div><div class="l">High Risk Cases</div></div>
+    <div class="stat-mini"><div class="n" id="adminSensorCount">—</div><div class="l">Sensor Readings</div></div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="card mt-24">
+    <h3 style="margin-bottom:16px">All Users</h3>
+    <div class="history-table-wrap">
+      <table>
+        <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Detections</th><th>Joined</th><th>Actions</th></tr></thead>
+        <tbody id="adminUsersTbody">
+          <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- All Reports -->
+  <div class="card mt-24">
+    <h3 style="margin-bottom:16px">All Disease Reports</h3>
+    <div class="history-table-wrap">
+      <table>
+        <thead><tr><th>User</th><th>Disease</th><th>Animal</th><th>Risk</th><th>Confidence</th><th>Date</th></tr></thead>
+        <tbody id="adminReportsTbody">
+          <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted)">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     CONTACT PAGE
+     ========================================== -->
+<section id="contact" class="page">
+  <div class="section-header"><h2>Contact</h2></div>
+  <div class="contact-card">
+    <div class="sensor-icon" style="width:60px;height:60px;font-size:28px;border-radius:16px;margin-bottom:20px">👨‍💻</div>
+    <h3 style="font-size:1.3rem;margin-bottom:4px">Khushal Raut</h3>
+    <p class="text-muted text-sm mb-16">Final Year B.E. Engineering — AI & ML</p>
+
+    <div style="display:flex;flex-direction:column;gap:12px;margin-top:20px">
+      <div class="flex items-center gap-12">
+        <span style="font-size:1.2rem">📧</span>
+        <a href="ma86@gmai.com" style="color:var(--teal);text-decoration:none">Khushalraut85@gmail.com</a>
+      </div>
+      <div class="flex items-center gap-12">
+        <span style="font-size:1.2rem">🎓</span>
+        <span class="text-muted">B.E. Computer Engineering — Final Year Project</span>
+      </div>
+      <div class="flex items-center gap-12">
+        <span style="font-size:1.2rem">🔬</span>
+        <span class="text-muted">SmartVent AI: Animal Health Monitoring using AI & ML</span>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border)">
+      <p class="text-sm text-muted">Tech Stack: Node.js · Express · MongoDB · Python · TensorFlow · JWT · Chart.js 
+        
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 SmartVent AI — Animal Health Monitoring System | Built by Khushal Raut</p>
+</footer>
+
+<!-- ==========================================
+     JAVASCRIPT
+     ========================================== -->
+<script>
+// ==========================================
+// CONFIG — Change API_BASE to your backend URL
+// ==========================================
+const API_BASE = 'http://localhost:5000/api';
+
+// App State
+let authToken = localStorage.getItem('svToken') || null;
+let currentUser = JSON.parse(localStorage.getItem('svUser') || 'null');
+let dashboardInterval = null;
+let sensorChartInstance = null;
+let riskChartInstance = null;
+let historyChartInstance = null;
+let selectedAnimalType = '';
+let cameraStream = null;
+
+// ==========================================
+// HELPERS
+// ==========================================
+const api = async (endpoint, options = {}) => {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  if (options.body instanceof FormData) delete headers['Content-Type'];
+
+  const res = await fetch(`${API_BASE}${endpoint}`, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'API Error');
+  return data;
+};
+
+const riskBadge = (risk) => {
+  const map = { High: 'badge-danger', Medium: 'badge-warn', Low: 'badge-good' };
+  return `<span class="badge ${map[risk] || 'badge-info'}">${risk}</span>`;
+};
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+
+// ==========================================
+// AUTH
+// ==========================================
+const loginUser_submit = async () => {
+  const btn = document.getElementById('loginBtn');
+  const msgEl = document.getElementById('loginMsg');
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+
+  if (!u || !p) { showMsg(msgEl, 'Please fill all fields.', 'error'); return; }
+
+  btn.disabled = true; btn.textContent = 'Signing in...';
+
+  try {
+    // Try backend first; fallback to demo credentials
+ let data;
+
+try {
+  data = await api('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      username: u,
+      password: p
+    })
+  });
+} catch (apiErr) {
+  throw apiErr;
+}
+
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('svToken', authToken);
+    localStorage.setItem('svUser', JSON.stringify(currentUser));
+
+    showMsg(msgEl, 'Login successful! Redirecting...', 'success');
+    updateNavForAuth();
+    setTimeout(() => showPage('home'), 600);
+  } catch (err) {
+    showMsg(msgEl, err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign In';
+  }
+};
+
+const registerUser = async () => {
+  const btn = document.getElementById('regBtn');
+  const msgEl = document.getElementById('regMsg');
+
+  const u = document.getElementById('regUser').value.trim();
+  const e = document.getElementById('regEmail').value.trim();
+  const p = document.getElementById('regPass').value;
+
+  if (!u || !e || !p) {
+    showMsg(msgEl, 'All fields are required.', 'error');
+    return;
+  }
+
+  if (p.length < 6) {
+    showMsg(msgEl, 'Password must be at least 6 characters.', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating account...';
+
+  try {
+    const data = await api('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: u,
+        email: e,
+        password: p
+      })
+    });
+
+    console.log('✅ Registration response:', data);
+
+    showMsg(
+      msgEl,
+      '✓ Account created! Please login.',
+      'success'
+    );
+
+    setTimeout(() => showPage('login'), 1200);
+
+  } catch (err) {
+    console.error('❌ Registration Error:', err);
+    showMsg(msgEl, err.message, 'error');
+
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+  }
+};
+
+const logout = () => {
+  authToken = null; currentUser = null;
+  localStorage.removeItem('svToken');
+  localStorage.removeItem('svUser');
+  clearInterval(dashboardInterval);
+  updateNavForAuth();
+  showPage('login');
+};
+
+const updateNavForAuth = () => {
+  const navUser = document.getElementById('navUser');
+  const adminLink = document.getElementById('nav-admin');
+  if (currentUser) {
+    navUser.style.display = 'flex';
+    document.getElementById('navUsername').textContent = currentUser.username;
+    if (currentUser.role === 'admin') adminLink.style.display = 'inline-block';
+  } else {
+    navUser.style.display = 'none';
+    adminLink.style.display = 'none';
+  }
+};
+
+const showMsg = (el, msg, type) => {
+  el.className = `msg ${type}`;
+  el.textContent = msg;
+};
+
+// ==========================================
+// PAGE NAVIGATION
+// ==========================================
+const showPage = (id) => {
+  if (!currentUser && !['login','register'].includes(id)) {
+    alert('Please login first.');
+    showPage('login'); return;
+  }
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+
+  const page = document.getElementById(id);
+  if (page) page.classList.add('active');
+  const navLink = document.getElementById('nav-' + id);
+  if (navLink) navLink.classList.add('active');
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Page-specific init
+  if (id === 'dashboard') initDashboard();
+  if (id === 'history') loadHistory();
+  if (id === 'admin' && currentUser?.role === 'admin') loadAdmin();
+  if (id === 'home') loadHomeSummary();
+};
+
+const toggleMobileNav = () => {
+  document.getElementById('mainNav').classList.toggle('open');
+};
+
+// ==========================================
+// DASHBOARD
+// ==========================================
+const initDashboard = () => {
+  clearInterval(dashboardInterval);
+  refreshDashboard();
+  dashboardInterval = setInterval(refreshDashboard, 5000);
+};
+
+const refreshDashboard = async () => {
+  try {
+    const data = await api('/dashboard/live');
+    const d = data.data;
+    updateSensorUI(d);
+    updateVentilationUI(d);
+    showAlerts(d.alerts || []);
+
+    // Load charts and recent detections
+    loadSensorChart();
+    loadRiskChart();
+    loadRecentDetections();
+  } catch (_) {
+    // Demo mode — generate fake data
+    const demo = generateDemoSensor();
+    updateSensorUI(demo);
+    updateVentilationUI(demo);
+    showAlerts(demo.alerts);
+    renderDemoCharts();
+  }
+  document.getElementById('dashLastUpdate').textContent = 'Last updated: ' + new Date().toLocaleTimeString();
+};
+
+const generateDemoSensor = () => {
+  const t = 26 + Math.random() * 8;
+  const h = 55 + Math.random() * 30;
+  const aq = 30 + Math.random() * 120;
+  const alerts = [];
+  if (t > 30) alerts.push({ type: 'Temperature', value: t.toFixed(1) + '°C', severity: 'High' });
+  if (aq > 150) alerts.push({ type: 'Air Quality', value: aq.toFixed(0) + ' AQI', severity: 'High' });
+  return {
+    temperature: t, humidity: h, airQualityIndex: aq,
+    airQualityLabel: aq > 150 ? 'Poor' : aq > 100 ? 'Moderate' : 'Good',
+    co2Level: 420 + Math.random() * 200, ammonia: 5 + Math.random() * 10,
+    ventilationStatus: t > 30 || aq > 150 ? 'ON' : 'AUTO',
+    fanSpeed: t > 30 ? Math.floor(60 + Math.random() * 30) : t > 27 ? 30 : 0,
+    alerts, source: 'Simulated'
+  };
+};
+
+const updateSensorUI = (d) => {
+  const set = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
+  const badge = (id, cls, txt) => { const el = document.getElementById(id); if(el) { el.className = `badge ${cls}`; el.textContent = txt; } };
+
+  set('dashTemp', d.temperature.toFixed(1) + '°C');
+  set('dashHumidity', d.humidity.toFixed(1) + '%');
+  set('dashAQ', d.airQualityIndex.toFixed(0));
+  set('dashCO2', (d.co2Level || 420).toFixed(0) + ' ppm');
+
+  badge('dashTempBadge', d.temperature > 30 ? 'badge-danger' : d.temperature > 27 ? 'badge-warn' : 'badge-good',
+    d.temperature > 30 ? '⚠ High' : d.temperature > 27 ? 'Warm' : 'Normal');
+  badge('dashHumidBadge', d.humidity > 80 ? 'badge-danger' : d.humidity > 70 ? 'badge-warn' : 'badge-good',
+    d.humidity > 80 ? '⚠ High' : d.humidity > 70 ? 'Elevated' : 'Optimal');
+  badge('dashAQBadge', d.airQualityLabel === 'Good' ? 'badge-good' : d.airQualityLabel === 'Moderate' ? 'badge-warn' : 'badge-danger', d.airQualityLabel);
+  badge('dashCO2Badge', d.co2Level > 1000 ? 'badge-warn' : 'badge-good', d.co2Level > 1000 ? 'Elevated' : 'Normal');
+};
+
+const updateVentilationUI = (d) => {
+  const icon = document.getElementById('ventIcon');
+  const desc = document.getElementById('ventDesc');
+  const badge = document.getElementById('ventBadge');
+  const fanSpeed = document.getElementById('ventFanSpeed');
+
+  if (d.ventilationStatus === 'ON') {
+    icon.classList.add('spinning');
+    badge.className = 'badge badge-good';
+    badge.textContent = '✓ ON';
+    desc.textContent = `Smart ventilation active — Fan at ${d.fanSpeed}%`;
+  } else {
+    icon.classList.remove('spinning');
+    badge.className = 'badge badge-info';
+    badge.textContent = 'AUTO';
+    desc.textContent = 'Conditions normal — Ventilation in standby';
+  }
+  fanSpeed.textContent = (d.fanSpeed || 0) + '%';
+};
+
+const showAlerts = (alerts) => {
+  const bar = document.getElementById('alertsBar');
+  if (!alerts || alerts.length === 0) { bar.className = 'alerts-bar'; return; }
+  bar.className = 'alerts-bar has-alerts';
+  bar.innerHTML = '<span style="font-weight:700;color:var(--danger)">⚠ Alerts:</span>' +
+    alerts.map(a => `<span class="alert-item">● ${a.type}: ${a.value}</span>`).join('');
+};
+
+// ==========================================
+// CHARTS
+// ==========================================
+const loadSensorChart = async () => {
+  try {
+    const data = await api('/dashboard/history?hours=24');
+    const records = data.data;
+    renderSensorChart(records);
+  } catch (_) { renderDemoCharts(); }
+};
+
+const renderSensorChart = (records) => {
+  const labels = records.map(r => new Date(r.timestamp).toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}));
+  const temps = records.map(r => r.temperature);
+  const humids = records.map(r => r.humidity);
+
+  const ctx = document.getElementById('sensorChart');
+  if (!ctx) return;
+  if (sensorChartInstance) sensorChartInstance.destroy();
+
+  sensorChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Temp (°C)', data: temps, borderColor: '#00c4b4', backgroundColor: 'rgba(0,196,180,0.1)', tension: 0.4, fill: true, pointRadius: 0 },
+        { label: 'Humidity (%)', data: humids, borderColor: '#ffb547', backgroundColor: 'rgba(255,181,71,0.1)', tension: 0.4, fill: true, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#6b8fa3', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#6b8fa3', maxTicksLimit: 8, font: { size: 10 } }, grid: { color: 'rgba(30,51,69,0.5)' } },
+        y: { ticks: { color: '#6b8fa3', font: { size: 10 } }, grid: { color: 'rgba(30,51,69,0.5)' } }
+      }
+    }
+  });
+};
+
+const loadRiskChart = async () => {
+  try {
+    const data = await api('/disease/stats');
+    const byRisk = data.byRisk;
+    renderRiskChart(byRisk.High || 0, byRisk.Medium || 0, byRisk.Low || 0);
+  } catch (_) {
+    renderRiskChart(3, 5, 12);
+  }
+};
+
+const renderRiskChart = (high, medium, low) => {
+  const ctx = document.getElementById('riskChart');
+  if (!ctx) return;
+  if (riskChartInstance) riskChartInstance.destroy();
+
+  riskChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['High Risk', 'Medium Risk', 'Healthy'],
+      datasets: [{
+        data: [high, medium, low],
+        backgroundColor: ['rgba(255,82,82,0.8)', 'rgba(255,181,71,0.8)', 'rgba(105,240,174,0.8)'],
+        borderColor: ['#ff5252', '#ffb547', '#69f0ae'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { color: '#6b8fa3', font: { size: 11 }, padding: 12 } } }
+    }
+  });
+};
+
+const renderDemoCharts = () => {
+  const labels = Array.from({length:24}, (_,i) => i+':00');
+  const temps = labels.map(() => 26 + Math.random() * 6);
+  const humids = labels.map(() => 60 + Math.random() * 15);
+  renderSensorChart(labels.map((l,i) => ({ timestamp: new Date(Date.now() - (23-i)*3600000), temperature: temps[i], humidity: humids[i] })));
+  renderRiskChart(3, 5, 12);
+};
+
+const loadRecentDetections = async () => {
+  try {
+    const data = await api('/dashboard/summary');
+    const tbody = document.getElementById('recentDetectionsTbody');
+    if (!data.recentDetections?.length) return;
+    tbody.innerHTML = data.recentDetections.map(d => `
+      <tr>
+        <td><b>${d.disease}</b></td>
+        <td>${d.animalType}</td>
+        <td>${riskBadge(d.risk)}</td>
+        <td class="font-mono">${(d.confidence*100).toFixed(1)}%</td>
+        <td class="text-muted text-sm">${fmtDate(d.timestamp)}</td>
+      </tr>
+    `).join('');
+    if (data.stats) document.getElementById('heroDetections').textContent = data.stats.totalDetections;
+  } catch (_) {}
+};
+
+// ==========================================
+// IMAGE UPLOAD & ANALYSIS
+// ==========================================
+let selectedFile = null;
+
+const handleFileSelect = (e) => {
+  const file = e.target.files[0];
+  if (file) setUploadFile(file);
+};
+
+const handleDragOver = (e) => { e.preventDefault(); document.getElementById('uploadZone').classList.add('drag-over'); };
+const handleDragLeave = () => { document.getElementById('uploadZone').classList.remove('drag-over'); };
+const handleDrop = (e) => {
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) setUploadFile(e.dataTransfer.files[0]);
+};
+
+const setUploadFile = (file) => {
+  selectedFile = file;
+  const preview = document.getElementById('imagePreview');
+  preview.src = URL.createObjectURL(file);
+  preview.style.display = 'block';
+  document.getElementById('analyzeBtn').style.display = 'block';
+  document.getElementById('uploadResultContent').innerHTML = '<p style="color:var(--text-muted)">Ready to analyze. Click "Analyze Image".</p>';
+};
+
+const selectAnimal = (btn) => {
+  document.querySelectorAll('.animal-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedAnimalType = btn.dataset.animal;
+};
+
+const analyzeUploadedImage = async () => {
+
+    if (!selectedFile) {
+        alert("Please select an image first.");
+        return;
+    }
+
+    const btn = document.getElementById("analyzeBtn");
+    const spinner = document.getElementById("uploadSpinner");
+    const resultDiv = document.getElementById("uploadResultContent");
+
+    btn.disabled = true;
+    btn.innerHTML = "⏳ Analyzing...";
+    spinner.style.display = "inline-block";
+
+    resultDiv.innerHTML = "<p>Analyzing image...</p>";
+
+    try {
+
+        // Send image to real TensorFlow AI
+        const formData = new FormData();
+        formData.append("image", selectedFile);
+
+        const response = await fetch(
+            "http://127.0.0.1:5001/predict",
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                "AI Server Error: " + response.status
+            );
+        }
+
+        const data = await response.json();
+
+      console.log(
+    "AI Prediction FULL:",
+    JSON.stringify(data, null, 2)
+);
+
+       if (!data.disease) {
+            throw new Error(
+                data.error || "Invalid response from AI server"
+            );
+        }
+
+        // Calculate confidence
+        const confidence = Number(data.confidence);
+
+        // Calculate risk
+        let risk = "High";
+
+        if (confidence >= 90) {
+            risk = "Low";
+        } else if (confidence >= 70) {
+            risk = "Medium";
+        }
+
+        // Show result on screen
+        renderUploadResult({
+
+            disease: data.disease,
+
+            confidence: confidence / 100,
+
+            confidencePercent: confidence + "%",
+
+            animalType: "Dog",
+
+            risk: risk,
+
+            symptoms: data.symptoms || [],
+
+            recommendation:
+                Array.isArray(data.treatment)
+                    ? data.treatment.join(", ")
+                    : data.treatment || "",
+
+            modelVersion: "Dog Disease CNN",
+
+            processingTime: "AI",
+
+            source: "TensorFlow"
+
+        });
+
+
+        // ==========================================
+        // SAVE DETECTION TO MONGODB HISTORY
+        // ==========================================
+        try {
+
+            const savedData = await api(
+                "/dashboard/disease-history",
+                {
+                    method: "POST",
+
+                    body: JSON.stringify({
+
+                        imagePath:
+                            selectedFile.name,
+
+                        imageOriginalName:
+                            selectedFile.name,
+
+                        disease:
+                            data.disease,
+
+                        confidence:
+                            confidence / 100,
+
+                        risk:
+                            risk,
+
+                        animalType:
+                            "Dog"
+
+                    })
+                }
+            );
+
+            console.log(
+                "✅ Detection saved to History:",
+                savedData
+            );
+
+        } catch (saveError) {
+
+            console.error(
+                "❌ History save failed:",
+                saveError
+            );
+
+            alert(
+                "AI prediction ho gaya, " +
+                "lekin History mein save nahi hua.\n\n" +
+                saveError.message
+            );
+        }
+
+    } catch (err) {
+
+        console.error(
+            "❌ Prediction Error:",
+            err
+        );
+
+        resultDiv.innerHTML = `
+            <div style="padding:20px;color:red">
+                <h3>Prediction Failed</h3>
+                <p>${err.message}</p>
+            </div>
+        `;
+
+    } finally {
+
+        spinner.style.display = "none";
+
+        btn.disabled = false;
+
+        btn.innerHTML = "🔬 Analyze Image";
+
+    }
+
+};
+
+
+
+const renderUploadResult = (r) => {
+  const riskClass = { High: 'var(--danger)', Medium: 'var(--warn)', Low: 'var(--good)' };
+  const badgeClass = { High: 'badge-danger', Medium: 'badge-warn', Low: 'badge-good' };
+  document.getElementById('uploadResultContent').innerHTML = `
+    <div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px">
+        <span class="badge ${badgeClass[r.risk]}">${r.risk} Risk</span>
+        <span class="text-sm text-muted">${r.processingTime}</span>
+      </div>
+      <div class="result-disease" style="color:${riskClass[r.risk]}">${r.disease}</div>
+      <div class="confidence-bar mt-16"><div class="confidence-fill" style="width:${r.confidence*100}%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:6px">
+        <span class="text-sm text-muted">Confidence</span>
+        <span class="font-mono" style="font-size:0.9rem;font-weight:600">${r.confidencePercent}</span>
+      </div>
+      ${r.symptoms?.length ? `<div style="margin-top:14px"><p class="text-sm text-muted">Symptoms: ${r.symptoms.join(', ')}</p></div>` : ''}
+      <div style="margin-top:14px;padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--border)">
+        <p class="text-sm" style="line-height:1.6">${r.recommendation}</p>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-info">${r.animalType}</span>
+        <span class="badge badge-info">${r.modelVersion}</span>
+        <span class="badge badge-info">${r.source}</span>
+      </div>
+    </div>
+  `;
+
+  // If high risk, shake the card
+  if (r.risk === 'High') {
+    document.getElementById('uploadResultCard').style.borderColor = 'rgba(255,82,82,0.5)';
+  } else {
+    document.getElementById('uploadResultCard').style.borderColor = 'var(--border)';
+  }
+};
+
+// ==========================================
+// CAMERA
+// ==========================================
+const startCamera = async () => {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    document.getElementById('cameraVideo').srcObject = cameraStream;
+  } catch (err) {
+    alert('Camera permission denied or not available. ' + err.message);
+  }
+};
+
+const stopCamera = () => {
+  if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  document.getElementById('cameraVideo').srcObject = null;
+};
+
+const captureAndAnalyze = async () => {
+  const video = document.getElementById('cameraVideo');
+  const canvas = document.getElementById('captureCanvas');
+  if (!cameraStream) { alert('Start the camera first.'); return; }
+
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+
+  canvas.toBlob(async (blob) => {
+    const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' });
+    const resultCard = document.getElementById('cameraResult');
+    resultCard.style.display = 'block';
+    document.getElementById('cameraDisease').textContent = 'Analyzing...';
+
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+    
+      const response = await fetch("http://127.0.0.1:5001/predict", {
+    method: "POST",
+    body: formData
+});
+
+const data = await response.json();
+
+const confidence = data.confidence;
+
+let risk = "High";
+if (confidence >= 90) {
+    risk = "Low";
+} else if (confidence >= 70) {
+    risk = "Medium";
+}
+
+const riskClass = {
+    High: "badge-danger",
+    Medium: "badge-warn",
+    Low: "badge-good"
+};
+
+document.getElementById("cameraDisease").textContent = data.disease;
+document.getElementById("cameraConf").textContent = "Confidence: " + confidence + "%";
+document.getElementById("cameraConfFill").style.width = confidence + "%";
+document.getElementById("cameraRec").innerHTML = data.treatment.join("<br>");
+
+const rb = document.getElementById("cameraRiskBadge");
+rb.className = `badge ${riskClass[risk]}`;
+rb.textContent = risk + " Risk";
+    } catch (err) {
+      document.getElementById('cameraDisease').textContent = 'Error: ' + err.message;
+    }
+  }, 'image/jpeg', 0.92);
+};
+
+// ==========================================
+// HISTORY
+// ==========================================
+let historyPage = 1;
+
+const loadHistory = async () => {
+  const risk = document.getElementById('historyFilter').value;
+  try {
+const data = await api(`/dashboard/disease-history?page=${historyPage}&limit=15${risk ? '&risk=' + encodeURIComponent(risk) : ''}`);
+    renderHistoryTable(data.data);
+    updateHistoryStats(data.stats);
+    renderHistoryPagination(data.pagination);
+    loadHistoryChart();
+  } catch (_) { renderHistoryTable([]); }
+};
+
+const updateHistoryStats = (stats = {}) => {
+  document.getElementById('hTotal').textContent = (stats.High || 0) + (stats.Medium || 0) + (stats.Low || 0);
+  document.getElementById('hHigh').textContent = stats.High || 0;
+  document.getElementById('hMedium').textContent = stats.Medium || 0;
+  document.getElementById('hLow').textContent = stats.Low || 0;
+};
+
+const renderHistoryTable = (logs) => {
+  const tbody = document.getElementById('historyTbody');
+  if (!logs?.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">No detections found. Upload an image to get started.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = logs.map((l, i) => `
+    <tr>
+      <td class="text-muted font-mono">${(historyPage - 1) * 15 + i + 1}</td>
+      <td><b>${l.disease}</b></td>
+      <td>${l.animalType}</td>
+      <td>${riskBadge(l.risk)}</td>
+      <td class="font-mono">${(l.confidence * 100).toFixed(1)}%</td>
+      <td class="text-muted text-sm">${fmtDate(l.timestamp)}</td>
+    </tr>
+  `).join('');
+};
+
+const renderHistoryPagination = (p) => {
+  const div = document.getElementById('historyPagination');
+  if (p.pages <= 1) { div.innerHTML = ''; return; }
+  div.innerHTML = `
+    <button class="btn-sm" onclick="changePage(${p.page - 1})" ${p.page <= 1 ? 'disabled' : ''}>← Prev</button>
+    <span class="text-muted text-sm">Page ${p.page} of ${p.pages}</span>
+    <button class="btn-sm" onclick="changePage(${p.page + 1})" ${p.page >= p.pages ? 'disabled' : ''}>Next →</button>
+  `;
+};
+
+const changePage = (p) => { historyPage = p; loadHistory(); };
+
+const loadHistoryChart = async () => {
+  try {
+    const data = await api('/disease/stats');
+    const byDay = data.byDay || [];
+    renderHistoryChart(byDay);
+  } catch (_) {
+    const days = Array.from({length:7}, (_,i) => {
+      const d = new Date(Date.now() - (6-i) * 86400000);
+      return { _id: d.toISOString().split('T')[0], count: Math.floor(Math.random()*5), highRisk: Math.floor(Math.random()*2) };
+    });
+    renderHistoryChart(days);
+  }
+};
+
+const renderHistoryChart = (byDay) => {
+  const ctx = document.getElementById('historyChart');
+  if (!ctx) return;
+  if (historyChartInstance) historyChartInstance.destroy();
+
+  historyChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: byDay.map(d => d._id),
+      datasets: [
+        { label: 'Total Detections', data: byDay.map(d => d.count), backgroundColor: 'rgba(0,196,180,0.5)', borderColor: 'var(--teal)', borderWidth: 1, borderRadius: 6 },
+        { label: 'High Risk', data: byDay.map(d => d.highRisk), backgroundColor: 'rgba(255,82,82,0.5)', borderColor: 'var(--danger)', borderWidth: 1, borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#6b8fa3', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#6b8fa3', font:{size:10} }, grid: { color: 'rgba(30,51,69,0.4)' } },
+        y: { ticks: { color: '#6b8fa3', stepSize: 1, font:{size:10} }, grid: { color: 'rgba(30,51,69,0.4)' } }
+      }
+    }
+  });
+};
+
+// ==========================================
+// CHATBOT
+// ==========================================
+const sendChat = async () => {
+  const input = document.getElementById('chatInput');
+  const q = input.value.trim();
+  if (!q) return;
+
+  appendChatMsg(q, 'user');
+  input.value = '';
+
+  const thinking = appendChatMsg('Thinking...', 'bot');
+
+  try {
+    const data = await api('/chatbot/ask', { method: 'POST', body: JSON.stringify({ question: q }) });
+    thinking.textContent = data.answer;
+  } catch (_) {
+    // Demo fallback answers
+    const answers = {
+      default: "I'm running in demo mode. Please start the backend to get full AI responses. I can tell you that proper ventilation (18-27°C, 50-70% humidity) is essential for animal health!"
+    };
+    thinking.textContent = answers.default;
+  }
+};
+
+const chatAsk = (q) => {
+  document.getElementById('chatInput').value = q;
+  sendChat();
+};
+
+const appendChatMsg = (text, role) => {
+  const msgs = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+};
+
+// ==========================================
+// ADMIN
+// ==========================================
+const loadAdmin = async () => {
+  if (currentUser?.role !== 'admin') return;
+
+  try {
+    const [sysData, usersData, reportsData] = await Promise.all([
+      api('/admin/system'),
+      api('/admin/users'),
+      api('/admin/reports')
+    ]);
+
+    const s = sysData.system;
+    document.getElementById('adminTotalUsers').textContent = s.totalUsers;
+    document.getElementById('adminTotalDet').textContent = s.totalDetections;
+    document.getElementById('adminHighRisk').textContent = s.highRiskDetections;
+    document.getElementById('adminSensorCount').textContent = s.sensorReadings;
+
+    renderAdminUsers(usersData.data);
+    renderAdminReports(reportsData.data);
+  } catch (_) {
+    // Demo admin
+    document.getElementById('adminTotalUsers').textContent = '3';
+    document.getElementById('adminTotalDet').textContent = '24';
+    document.getElementById('adminHighRisk').textContent = '5';
+    document.getElementById('adminSensorCount').textContent = '1440';
+    document.getElementById('adminUsersTbody').innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px">Backend not connected — demo mode</td></tr>';
+    document.getElementById('adminReportsTbody').innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">Backend not connected — demo mode</td></tr>';
+  }
+};
+
+const renderAdminUsers = (users) => {
+  const tbody = document.getElementById('adminUsersTbody');
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td><b>${u.username}</b></td>
+      <td class="text-muted text-sm">${u.email}</td>
+      <td><span class="badge ${u.role === 'admin' ? 'badge-info' : 'badge-good'}">${u.role}</span></td>
+      <td><span class="badge ${u.isActive ? 'badge-good' : 'badge-danger'}">${u.isActive ? 'Active' : 'Inactive'}</span></td>
+      <td class="font-mono">${u.detectionCount || 0}</td>
+      <td class="text-muted text-sm">${fmtDate(u.createdAt)}</td>
+      <td>
+        <button class="btn-sm" onclick="toggleUser('${u._id}')">Toggle</button>
+        ${u._id !== currentUser?.id ? `<button class="btn-sm danger" onclick="deleteUser('${u._id}')">Delete</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+};
+
+const renderAdminReports = (reports) => {
+  const tbody = document.getElementById('adminReportsTbody');
+  tbody.innerHTML = reports.map(r => `
+    <tr>
+      <td class="text-sm">${r.userId?.username || 'Unknown'}</td>
+      <td><b>${r.disease}</b></td>
+      <td>${r.animalType}</td>
+      <td>${riskBadge(r.risk)}</td>
+      <td class="font-mono">${(r.confidence * 100).toFixed(1)}%</td>
+      <td class="text-muted text-sm">${fmtDate(r.timestamp)}</td>
+    </tr>
+  `).join('');
+};
+
+const toggleUser = async (id) => {
+  try { await api(`/admin/users/${id}/toggle`, { method: 'PATCH' }); loadAdmin(); }
+  catch (err) { alert(err.message); }
+};
+
+const deleteUser = async (id) => {
+  if (!confirm('Delete this user and all their data? This cannot be undone.')) return;
+  try { await api(`/admin/users/${id}`, { method: 'DELETE' }); loadAdmin(); }
+  catch (err) { alert(err.message); }
+};
+
+// ==========================================
+// HOME SUMMARY
+// ==========================================
+const loadHomeSummary = async () => {
+  try {
+    const data = await api('/dashboard/summary');
+    if (data.stats) document.getElementById('heroDetections').textContent = data.stats.totalDetections;
+  } catch (_) {
+    document.getElementById('heroDetections').textContent = '0';
+  }
+};
+
+// ==========================================
+// INIT
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+  // Restore session
+  if (currentUser) {
+    updateNavForAuth();
+    showPage('home');
+  } else {
+    showPage('login');
+  }
+});
+</script>
+</body>
+</html>

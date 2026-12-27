@@ -1,0 +1,17 @@
+[
+    "cow__dermatophilosis",
+    "cow__fmd",
+    "cow__healthy",
+    "cow__lumpy",
+    "cow__ringworm",
+    "dog__demodicosis",
+    "dog__dermatitis",
+    "dog__fungal_infections",
+    "dog__healthy",
+    "dog__hypersensitivity",
+    "dog__ringworm",
+    "poultry__coccidiosis",
+    "poultry__healthy",
+    "poultry__new_castle_disease",
+    "poultry__salmonella"
+]

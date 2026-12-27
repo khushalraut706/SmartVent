@@ -1,0 +1,61 @@
+node_modules/
+venv/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+
+# Node dependencies
+node_modules/
+
+# Python environment
+venv/
+__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# AI training datasets - do not upload
+ai/dataset/
+
+# Temporary uploaded images
+ai/uploads/
+
+# Backup files
+*.backup
+*_backup.*
+index-backup.html
+
+# Logs
+*.log
+
+# Temporary folders
+.dist/
+mnt/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# AI datasets and uploaded files
+ai/dataset/
+ai/uploads/
+uploads/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Backup and temporary files
+*.backup
+index-backup.html
+package-lock.json.backup
+mnt/
+.dist/
+
+# Local editor files
+.vscode/
