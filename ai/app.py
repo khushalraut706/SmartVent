@@ -2,24 +2,24 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
-import tensorflow as tf
-import numpy as np
-
-from tensorflow.keras.preprocessing import image
-from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
-
 import os
 import json
 import uuid
+
+import numpy as np
+from PIL import Image
 from werkzeug.utils import secure_filename
+from ai_edge_litert.interpreter import Interpreter
+
 
 # ==========================================
 # FLASK APP
 # ==========================================
 
 app = Flask(__name__)
-
 CORS(app, resources={r"/*": {"origins": "*"}})
+
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -28,152 +28,388 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 MODEL_DIR = os.path.join(BASE_DIR, "model")
 
-UNIFIED_MODEL_PATH = os.path.join(
+TFLITE_MODEL_PATH = os.path.join(
     MODEL_DIR,
-    "unified_animal_disease_model.keras"
+    "dog_disease_model.tflite"
 )
 
 CLASS_PATH = os.path.join(
     MODEL_DIR,
-    "unified_class_names.json"
+    "dog_class_names.json"
 )
 
-DOG_MODEL_PATH = os.path.join(
-    MODEL_DIR,
-    "dog_disease_model.keras"
-)
-
-# ==========================================
-# DOG MODEL CLASSES
-# ==========================================
-
-DOG_CLASSES = [
-    "Dermatitis",
-    "Fungal_infections",
-    "Healthy",
-    "Hypersensitivity",
-    "demodicosis",
-    "ringworm"
-]
 
 # ==========================================
 # DISEASE INFORMATION
 # ==========================================
 
 DISEASE_INFO = {
-    "Dermatitis": {
-        "symptoms": ["Red skin", "Itching", "Inflammation"],
+
+    # COW DISEASES
+
+    "dermatophilosis": {
+        "symptoms": [
+            "Crusty skin lesions",
+            "Hair loss",
+            "Scabs on the skin"
+        ],
         "treatment": [
-            "Keep affected area clean",
-            "Consult a veterinarian",
-            "Follow veterinary treatment advice"
+            "Consult a qualified veterinarian",
+            "Keep affected skin clean and dry",
+            "Follow prescribed veterinary treatment"
+        ],
+        "prevention": [
+            "Maintain clean and dry housing",
+            "Avoid prolonged wet conditions",
+            "Isolate affected animals when advised"
         ]
     },
 
-    "Fungal_infections": {
-        "symptoms": ["Hair loss", "Scaly skin", "Red patches"],
+    "fmd": {
+        "symptoms": [
+            "Blisters around the mouth and feet",
+            "Excessive salivation",
+            "Lameness and fever"
+        ],
         "treatment": [
-            "Consult a veterinarian",
-            "Follow prescribed antifungal treatment",
-            "Maintain hygiene"
+            "Contact a veterinarian immediately",
+            "Follow official veterinary instructions",
+            "Provide supportive care as advised"
+        ],
+        "prevention": [
+            "Follow recommended vaccination programs",
+            "Restrict movement of suspected infected animals",
+            "Maintain farm biosecurity"
         ]
     },
 
-    "Healthy": {
-        "symptoms": ["No disease pattern detected"],
+    "cow__healthy": {
+        "symptoms": [
+            "No disease pattern detected by the model"
+        ],
         "treatment": [
-            "Maintain good hygiene",
-            "Provide balanced nutrition",
-            "Follow regular veterinary checkups"
+            "No disease-specific treatment indicated by this prediction"
+        ],
+        "prevention": [
+            "Provide clean drinking water",
+            "Maintain balanced nutrition",
+            "Schedule regular veterinary checkups"
         ]
     },
 
-    "Hypersensitivity": {
-        "symptoms": ["Skin irritation", "Scratching", "Redness"],
+    "lumpy": {
+        "symptoms": [
+            "Skin nodules",
+            "Fever",
+            "Swelling of lymph nodes"
+        ],
         "treatment": [
-            "Identify possible allergens",
-            "Consult a veterinarian",
-            "Follow prescribed treatment"
-        ]
-    },
-
-    "demodicosis": {
-        "symptoms": ["Hair loss", "Skin redness", "Skin lesions"],
-        "treatment": [
-            "Veterinary examination",
-            "Follow prescribed mite treatment",
-            "Maintain skin hygiene"
+            "Seek veterinary examination",
+            "Follow prescribed supportive treatment",
+            "Report suspected cases according to local rules"
+        ],
+        "prevention": [
+            "Follow recommended vaccination programs",
+            "Control biting insects",
+            "Maintain farm hygiene and biosecurity"
         ]
     },
 
     "ringworm": {
-        "symptoms": ["Circular patches", "Hair loss", "Skin irritation"],
+        "symptoms": [
+            "Circular skin patches",
+            "Hair loss",
+            "Scaly skin"
+        ],
+        "treatment": [
+            "Consult a veterinarian",
+            "Follow prescribed antifungal treatment",
+            "Clean contaminated equipment and surroundings"
+        ],
+        "prevention": [
+            "Maintain animal hygiene",
+            "Avoid sharing contaminated grooming equipment",
+            "Limit contact with infected animals"
+        ]
+    },
+
+
+    # DOG DISEASES
+
+    "demodicosis": {
+        "symptoms": [
+            "Hair loss",
+            "Skin redness",
+            "Skin lesions"
+        ],
+        "treatment": [
+            "Get a veterinary examination",
+            "Follow prescribed mite treatment",
+            "Maintain skin hygiene"
+        ],
+        "prevention": [
+            "Maintain regular veterinary checkups",
+            "Keep the dog's skin clean",
+            "Seek early care for unusual hair loss"
+        ]
+    },
+
+    "dermatitis": {
+        "symptoms": [
+            "Red skin",
+            "Itching",
+            "Inflammation"
+        ],
+        "treatment": [
+            "Keep affected skin clean",
+            "Consult a veterinarian",
+            "Follow veterinary treatment advice"
+        ],
+        "prevention": [
+            "Maintain regular grooming",
+            "Identify and avoid possible irritants",
+            "Keep bedding and surroundings clean"
+        ]
+    },
+
+    "fungal_infections": {
+        "symptoms": [
+            "Hair loss",
+            "Scaly skin",
+            "Red patches"
+        ],
         "treatment": [
             "Consult a veterinarian",
             "Follow prescribed antifungal treatment",
             "Maintain hygiene"
+        ],
+        "prevention": [
+            "Keep the dog's skin and coat clean",
+            "Wash bedding regularly",
+            "Avoid sharing contaminated grooming tools"
+        ]
+    },
+
+    "dog__healthy": {
+        "symptoms": [
+            "No disease pattern detected by the model"
+        ],
+        "treatment": [
+            "No disease-specific treatment indicated by this prediction"
+        ],
+        "prevention": [
+            "Provide balanced nutrition",
+            "Maintain regular exercise and grooming",
+            "Schedule routine veterinary checkups"
+        ]
+    },
+
+    "hypersensitivity": {
+        "symptoms": [
+            "Skin irritation",
+            "Scratching",
+            "Redness"
+        ],
+        "treatment": [
+            "Identify possible allergens",
+            "Consult a veterinarian",
+            "Follow prescribed treatment"
+        ],
+        "prevention": [
+            "Avoid known environmental irritants",
+            "Maintain clean bedding",
+            "Monitor recurring skin reactions"
+        ]
+    },
+
+
+    # POULTRY DISEASES
+
+    "coccidiosis": {
+        "symptoms": [
+            "Diarrhea",
+            "Reduced appetite",
+            "Weakness and poor growth"
+        ],
+        "treatment": [
+            "Consult a poultry veterinarian",
+            "Follow prescribed treatment",
+            "Provide clean water and supportive care"
+        ],
+        "prevention": [
+            "Keep litter clean and dry",
+            "Avoid overcrowding",
+            "Maintain proper sanitation"
+        ]
+    },
+
+    "poultry__healthy": {
+        "symptoms": [
+            "No disease pattern detected by the model"
+        ],
+        "treatment": [
+            "No disease-specific treatment indicated by this prediction"
+        ],
+        "prevention": [
+            "Provide clean water and balanced feed",
+            "Maintain proper ventilation",
+            "Follow poultry vaccination schedules"
+        ]
+    },
+
+    "new_castle_disease": {
+        "symptoms": [
+            "Respiratory difficulties",
+            "Nervous signs",
+            "Reduced egg production"
+        ],
+        "treatment": [
+            "Contact a poultry veterinarian immediately",
+            "Follow veterinary and local animal-health guidance",
+            "Separate suspected infected birds"
+        ],
+        "prevention": [
+            "Follow recommended vaccination programs",
+            "Maintain strict farm biosecurity",
+            "Restrict visitors and bird movement when needed"
+        ]
+    },
+
+    "salmonella": {
+        "symptoms": [
+            "Diarrhea",
+            "Weakness",
+            "Reduced feed intake"
+        ],
+        "treatment": [
+            "Consult a poultry veterinarian",
+            "Follow appropriate diagnostic testing",
+            "Use medication only under veterinary direction"
+        ],
+        "prevention": [
+            "Maintain clean feed and water",
+            "Practice proper sanitation",
+            "Follow biosecurity and food-safety practices"
         ]
     }
 }
 
-# ==========================================
-# LOAD MODEL
-# ==========================================
-
 
 # ==========================================
-# LOAD MODEL
+# LOAD TFLITE / LITERT MODEL
 # ==========================================
 
-model = None
-classes = []
-model_type = None
-
-if os.path.exists(UNIFIED_MODEL_PATH) and os.path.exists(CLASS_PATH):
-
-    print("Loading Unified Animal Disease Model...")
-
-    model = tf.keras.models.load_model(
-        UNIFIED_MODEL_PATH,
-        compile=False
-    )
-
-    # Load class names from JSON list
-    with open(CLASS_PATH, "r", encoding="utf-8") as f:
-        classes = json.load(f)
-
-    if not isinstance(classes, list):
-        raise ValueError(
-            "Invalid class names file. Expected a JSON list."
-        )
-
-    model_type = "unified"
-
-    print("Unified Model Loaded Successfully")
-
-elif os.path.exists(DOG_MODEL_PATH):
-
-    print("Unified model not found.")
-    print("Loading existing Dog Disease Model...")
-
-    model = tf.keras.models.load_model(
-        DOG_MODEL_PATH,
-        compile=False
-    )
-
-    classes = DOG_CLASSES
-    model_type = "dog"
-
-    print("Dog Model Loaded Successfully")
-
-else:
-
+if not os.path.exists(TFLITE_MODEL_PATH):
     raise FileNotFoundError(
-        "No trained model found. Please check the model files."
+        "TFLite model not found: " + TFLITE_MODEL_PATH
     )
 
-print("Model Type:", model_type)
-print("Detected Classes:", classes)
+if not os.path.exists(CLASS_PATH):
+    raise FileNotFoundError(
+        "Class names file not found: " + CLASS_PATH
+    )
+
+print("Loading SmartVent LiteRT Model...")
+
+interpreter = Interpreter(
+    model_path=TFLITE_MODEL_PATH
+)
+
+interpreter.allocate_tensors()
+
+input_details = interpreter.get_input_details()
+output_details = interpreter.get_output_details()
+
+with open(CLASS_PATH, "r", encoding="utf-8") as f:
+    classes = json.load(f)
+
+if not isinstance(classes, list):
+    raise ValueError("Invalid class names file. Expected a JSON list.")
+
+if len(classes) != int(np.prod(output_details[0]["shape"][1:])):
+    raise ValueError("Model output count does not match class names.")
+
+INPUT_SHAPE = input_details[0]["shape"]
+
+if len(INPUT_SHAPE) != 4 or INPUT_SHAPE[0] != 1:
+    raise ValueError("Unexpected model input shape.")
+
+INPUT_HEIGHT = int(INPUT_SHAPE[1])
+INPUT_WIDTH = int(INPUT_SHAPE[2])
+
+print("LiteRT Model Loaded Successfully")
+print("Input Shape:", INPUT_SHAPE)
+print("Output Shape:", output_details[0]["shape"])
+print("Model Type: dog_only")
+print("Total Classes:", len(classes))
+
+
+# ==========================================
+# IMAGE PREPROCESSING
+# ==========================================
+
+def preprocess_image(filepath):
+
+    img = Image.open(filepath).convert("RGB")
+
+    img = img.resize(
+        (INPUT_WIDTH, INPUT_HEIGHT),
+        Image.Resampling.BILINEAR
+    )
+
+    img_array = np.asarray(
+        img,
+        dtype=np.float32
+    )
+
+    # MobileNetV2 preprocessing:
+    # Convert pixel values from 0-255 to -1 to +1
+
+    img_array = (img_array / 127.5) - 1.0
+
+    img_array = np.expand_dims(
+        img_array,
+        axis=0
+    )
+
+    return img_array
+
+
+# ==========================================
+# PREDICTION FUNCTION
+# ==========================================
+
+def run_prediction(img_array):
+
+    input_index = input_details[0]["index"]
+    output_index = output_details[0]["index"]
+
+    interpreter.set_tensor(
+        input_index,
+        img_array
+    )
+
+    interpreter.invoke()
+
+    prediction = interpreter.get_tensor(
+        output_index
+    )
+
+    scores = np.asarray(
+        prediction[0],
+        dtype=np.float32
+    )
+
+    if not np.all(np.isfinite(scores)):
+        raise ValueError("Model returned invalid prediction values.")
+
+    predicted_index = int(np.argmax(scores))
+
+    confidence = float(
+        scores[predicted_index] * 100
+    )
+
+    return predicted_index, confidence
 
 
 # ==========================================
@@ -186,7 +422,7 @@ def home():
     return jsonify({
         "success": True,
         "message": "SmartVent Animal Disease Detection API Running",
-        "model_type": model_type,
+        "model_type": "dog_only",
         "classes": len(classes)
     })
 
@@ -200,8 +436,9 @@ def health():
 
     return jsonify({
         "success": True,
-        "model_loaded": model is not None,
-        "model_type": model_type
+        "model_loaded": interpreter is not None,
+        "model_type": "dog_only",
+        "classes": len(classes)
     })
 
 
@@ -242,87 +479,75 @@ def predict():
 
         filename = str(uuid.uuid4()) + extension
 
-        filepath = os.path.join(UPLOAD_DIR, filename)
+        filepath = os.path.join(
+            UPLOAD_DIR,
+            filename
+        )
 
         file.save(filepath)
 
-        # ==================================
         # IMAGE PREPROCESSING
-        # ==================================
 
-        img = image.load_img(
-            filepath,
-            target_size=(224, 224),
-            color_mode="rgb"
-        )
+        img_array = preprocess_image(filepath)
 
-        img_array = image.img_to_array(img)
+        # RUN LITERT MODEL
 
-        img_array = img_array.astype("float32")
-
-        if model_type == "unified":
-            img_array = preprocess_input(img_array)
-        else:
-            img_array = img_array / 255.0
-
-        img_array = np.expand_dims(img_array, axis=0)
-
-        # ==================================
-        # MODEL PREDICTION
-        # ==================================
-
-        prediction = model.predict(
-            img_array,
-            verbose=0
-        )
-
-        predicted_index = int(np.argmax(prediction[0]))
-
-        confidence = float(
-            prediction[0][predicted_index] * 100
+        predicted_index, confidence = run_prediction(
+            img_array
         )
 
         predicted_class = classes[predicted_index]
 
-        # ==================================
-        # ANIMAL AND DISEASE EXTRACTION
-        # ==================================
+        # EXTRACT ANIMAL AND DISEASE
 
-        if model_type == "unified" and "__" in predicted_class:
+        animal_type = "dog"
+        disease = predicted_class
 
-            animal_type, disease = predicted_class.split("__", 1)
-
-        else:
-
-            animal_type = "Dog"
-            disease = predicted_class
-
-        # ==================================
-        # DISEASE INFORMATION
-        # ==================================
-
-        info = DISEASE_INFO.get(
-            disease,
-            {
+        # GET DISEASE INFORMATION
+        # GET DISEASE INFORMATION
+        info = (
+            DISEASE_INFO.get(predicted_class)
+            or DISEASE_INFO.get(disease)
+            or {
                 "symptoms": [
-                    "The model detected a possible disease pattern.",
-                    "Clinical symptoms must be checked separately."
+                    "A possible disease pattern was detected.",
+                    "Clinical symptoms need separate examination."
                 ],
                 "treatment": [
                     "Consult a qualified veterinarian.",
                     "Do not start medication based only on this prediction."
+                ],
+                "prevention": [
+                    "Maintain hygiene and proper animal care.",
+                    "Follow veterinary guidance."
                 ]
             }
         )
 
+        # CONFIDENCE WARNING
+
+        if confidence < 50:
+            confidence_note = (
+                "Low-confidence prediction. "
+                "Please upload a clearer image and seek veterinary advice."
+            )
+        elif confidence < 75:
+            confidence_note = (
+                "Moderate-confidence prediction. "
+                "Veterinary confirmation is recommended."
+            )
+        else:
+            confidence_note = (
+                "Model prediction with high confidence. "
+                "Veterinary confirmation is still required."
+            )
+
         print("\n" + "=" * 55)
         print("SMARTVENT AI PREDICTION")
         print("=" * 55)
-
         print("Animal:", animal_type)
         print("Disease:", disease)
         print("Confidence:", round(confidence, 2), "%")
-
         print("=" * 55)
 
         return jsonify({
@@ -339,9 +564,16 @@ def predict():
 
             "treatment": info["treatment"],
 
-            "model_type": model_type,
+            "prevention": info["prevention"],
 
-            "warning": "This is an AI screening result, not a confirmed veterinary diagnosis."
+            "model_type": "dog_only",
+
+            "confidence_note": confidence_note,
+
+            "warning": (
+                "This is an AI screening result, "
+                "not a confirmed veterinary diagnosis."
+            )
 
         })
 
@@ -351,16 +583,31 @@ def predict():
 
         return jsonify({
             "success": False,
-            "error": "Prediction failed. Please check the image and model."
+            "error": str(e)
         }), 500
 
     finally:
 
         if filepath and os.path.exists(filepath):
+
             try:
                 os.remove(filepath)
+
             except OSError:
                 pass
+
+
+# ==========================================
+# FILE SIZE ERROR
+# ==========================================
+
+@app.errorhandler(413)
+def file_too_large(error):
+
+    return jsonify({
+        "success": False,
+        "error": "Image is too large. Maximum size is 10 MB."
+    }), 413
 
 
 # ==========================================
@@ -368,6 +615,7 @@ def predict():
 # ==========================================
 
 if __name__ == "__main__":
+
     port = int(os.environ.get("PORT", 5001))
 
     app.run(
