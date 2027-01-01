@@ -369,7 +369,7 @@ function getDiseaseFallback(question, language) {
   const disease = DISEASE_KNOWLEDGE[matchedDisease];
 
   if (language === 'hi') {
-    return `🐕 ${disease.name} — कुत्तों में जानकारी
+    return ` ${disease.name} — कुत्तों में जानकारी
 
 लक्षण:
 ${disease.symptoms}
@@ -387,7 +387,7 @@ ${disease.care}
   }
 
   if (language === 'mr') {
-    return `🐕 ${disease.name} — कुत्र्यांमधील माहिती
+    return ` ${disease.name} — कुत्र्यांमधील माहिती
 
 लक्षणे:
 ${disease.symptoms}
@@ -404,7 +404,7 @@ ${disease.care}
 महत्त्वाचे: ही सामान्य माहिती आहे, निश्चित निदान नाही. पशुवैद्यकांचा सल्ला घ्या.`;
   }
 
-  return `🐕 ${disease.name} — Dog Health Information
+  return ` ${disease.name} — Dog Health Information
 
 Symptoms:
 ${disease.symptoms}
