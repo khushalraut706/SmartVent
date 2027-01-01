@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>SmartVent AI | Animal Health Monitoring</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link
+   <link
         rel="icon"
         type="image/svg+xml"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐾%3C/text%3E%3C/svg%3E"
@@ -312,7 +311,6 @@ nav a.active {
 .msg { margin-top: 12px; font-size: 0.85rem; padding: 10px 14px; border-radius: 8px; }
 .msg.success { background: rgba(105,240,174,0.1); color: var(--good); border: 1px solid rgba(105,240,174,0.2); }
 .msg.error { background: rgba(255,82,82,0.1); color: var(--danger); border: 1px solid rgba(255,82,82,0.2); }
-
 
 
 /* ==========================================
@@ -1044,7 +1042,7 @@ footer {
     <div class="auth-container">
       <div class="auth-brand">
         <h1>Monitor. Detect. <span>Protect.</span></h1> 
-        <p>AI-powered animal health monitoring with real-time IoT ventilation control and disease detection.</p>
+        <p>Animal health monitoring with real-time ventilation control and disease detection.</p>
         <ul class="feature-list">
           <li>Real-time sensor monitoring</li>
           <li>AI disease detection from images</li>
@@ -1066,12 +1064,10 @@ footer {
           <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password"
             onkeydown="if(event.key==='Enter')loginUser_submit()">
         </div>
-        
+
         <button class="btn-primary" id="loginBtn" onclick="loginUser_submit()">Sign In</button>
         <div id="loginMsg"></div>
-
-         
-        </div>
+        
         <div class="auth-switch">
           Don't have an account? <a onclick="showPage('register')">Register here</a>
         </div>
