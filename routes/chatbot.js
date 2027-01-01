@@ -5,15 +5,17 @@ const { protect } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Gemini configuration
+// =====================================================
+// GEMINI CONFIGURATION
+// =====================================================
+
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 
 const GEMINI_URL =
   `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 // =====================================================
-// SMARTVENT AI - MULTILINGUAL ANIMAL HEALTH CHATBOT
-// English | Hindi | Marathi
+// SMARTVENT CONFIGURATION
 // =====================================================
 
 const DOG_DISEASES = [
@@ -24,6 +26,14 @@ const DOG_DISEASES = [
   'demodicosis',
   'ringworm'
 ];
+
+// Exact response for unrelated questions
+const UNKNOWN_QUESTION_ANSWER =
+  'Hello! I am SmartVent AI Animal Health Assistant. I can help with these 6 supported dog disease classes: Dermatitis, Fungal_infections, Healthy, Hypersensitivity, demodicosis, ringworm';
+
+// =====================================================
+// DISEASE KNOWLEDGE
+// =====================================================
 
 const DISEASE_KNOWLEDGE = {
   dermatitis: {
@@ -39,7 +49,7 @@ const DISEASE_KNOWLEDGE = {
     symptoms: 'Itching, redness, scaling, skin irritation, patches of hair loss and sometimes crusty skin.',
     causes: 'Fungal organisms and environmental exposure.',
     prevention: 'Keep the dog and bedding clean and dry. Clean grooming tools and avoid sharing brushes.',
-    care: 'Veterinary examination and testing are needed to identify the infection. Some fungal infections can spread to people and other animals.'
+    care: 'Veterinary examination and testing are needed. Some fungal infections can spread to people and other animals.'
   },
 
   healthy: {
@@ -104,12 +114,10 @@ function detectLanguage(question) {
     return 'hi';
   }
 
-  // Roman Hindi
   if (/\b(kya|kaise|kyu|hai|hain|mera|meri|mere|ilaaj|lakshan|batao|bachav|chahiye)\b/i.test(q)) {
     return 'hi';
   }
 
-  // Roman Marathi
   if (/\b(maza|majha|majhi|majhya|aahe|ahe|kay|kase|kashi|sanga|upchar|lakshane|nahi)\b/i.test(q)) {
     return 'mr';
   }
@@ -144,7 +152,53 @@ function getAnimalType(question) {
 }
 
 // =====================================================
-// UNSUPPORTED IMAGE DETECTION MESSAGE
+// CHECK WHETHER QUESTION IS ABOUT ANIMAL HEALTH
+// =====================================================
+
+function isAnimalHealthRelated(question) {
+  const q = question.toLowerCase();
+
+  const healthKeywords = [
+    // Animals
+    'dog', 'dogs', 'puppy', 'puppies', 'pet', 'animal',
+    'cow', 'cattle', 'calf', 'bull', 'goat', 'sheep',
+    'chicken', 'hen', 'poultry', 'bird',
+
+    // Dog diseases and health
+    'dermatitis', 'fungal', 'infection', 'healthy',
+    'hypersensitivity', 'demodicosis', 'demodex',
+    'ringworm', 'rabies', 'allergy', 'allergic',
+    'disease', 'illness', 'sick', 'health', 'symptom',
+    'symptoms', 'treatment', 'prevention', 'care',
+    'skin', 'itching', 'itch', 'redness', 'rash',
+    'hair loss', 'wound', 'swelling', 'fever',
+    'vomiting', 'diarrhea', 'diarrhoea', 'cough',
+    'vaccination', 'vaccine', 'nutrition', 'food',
+    'feeding', 'grooming', 'hygiene', 'parasite',
+    'ticks', 'fleas', 'worms', 'breathing',
+    'bleeding', 'poison', 'medicine', 'vet',
+    'veterinarian', 'veterinary', 'injury',
+
+    // Hindi / Marathi / Roman Hindi / Marathi
+    'कुत्ता', 'कुत्ते', 'कुतिया', 'कुत्रा', 'कुत्री',
+    'गाय', 'बकरी', 'शेळी', 'कोंबडी', 'जानवर',
+    'पशु', 'प्राणी', 'बीमारी', 'बीमार', 'रोग',
+    'लक्षण', 'इलाज', 'उपचार', 'खुजली', 'खाज',
+    'सूजन', 'जखम', 'बुखार', 'खाना', 'भोजन',
+    'स्वास्थ्य', 'आरोग्य', 'औषध', 'औषधी',
+    'काळजी', 'लक्षणे', 'आजार', 'जखम',
+    'kutte', 'kutta', 'kutri', 'kutra',
+    'janwar', 'prani', 'bimari', 'bimar',
+    'ilaaj', 'upchar', 'lakshan', 'khujli',
+    'khaj', 'sujan', 'bukhar', 'aajar',
+    'doggy', 'puppy', 'pet care'
+  ];
+
+  return healthKeywords.some(keyword => q.includes(keyword));
+}
+
+// =====================================================
+// UNSUPPORTED ANIMAL IMAGE DETECTION
 // =====================================================
 
 function unsupportedAnimalAnswer(language, animal) {
@@ -190,6 +244,7 @@ Please consult a qualified veterinarian for diagnosis and treatment.`;
 function isEmergency(question) {
   const terms = [
     'cannot breathe',
+    'can not breathe',
     'difficulty breathing',
     'breathing difficulty',
     'trouble breathing',
@@ -253,12 +308,11 @@ Do not wait for a chatbot response in an emergency.`;
 }
 
 // =====================================================
-// FALLBACK ANSWER
+// LOCAL FALLBACK ANSWER
 // =====================================================
 
 function getFallbackAnswer(question) {
   const language = detectLanguage(question);
-  const animal = getAnimalType(question);
   const q = question.toLowerCase();
 
   if (isEmergency(question)) {
@@ -278,7 +332,7 @@ function getFallbackAnswer(question) {
     diseaseAliases[key].some(alias => q.includes(alias))
   );
 
-  if (matchedDisease && (animal === 'dog' || animal === 'unknown')) {
+  if (matchedDisease) {
     const disease = DISEASE_KNOWLEDGE[matchedDisease];
 
     if (language === 'hi') {
@@ -334,28 +388,7 @@ ${disease.care}
 Note: This is general educational information, not a confirmed diagnosis. Consult a veterinarian.`;
   }
 
-  // Unknown / unclear question response
-  // This is the only fallback message changed as requested.
-
-  if (language === 'hi') {
-    return `नमस्ते! मैं SmartVent AI Animal Health Assistant हूँ।
-
-मैं कुत्तों की इन 6 supported disease classes में मदद कर सकता हूँ:
-${DOG_DISEASES.join(', ')}
-
-कृपया अपने प्रश्न को थोड़ा विस्तार से पूछें।`;
-  }
-
-  if (language === 'mr') {
-    return `नमस्कार! मी SmartVent AI Animal Health Assistant आहे.
-
-मी कुत्र्यांच्या या 6 supported disease classes बद्दल मदत करू शकतो:
-${DOG_DISEASES.join(', ')}
-
-कृपया तुमचा प्रश्न थोडा सविस्तर विचारा.`;
-  }
-
-  return `Hello! I am SmartVent AI Animal Health Assistant. I can help with these 6 supported dog disease classes: ${DOG_DISEASES.join(', ')}.`;
+  return UNKNOWN_QUESTION_ANSWER;
 }
 
 // =====================================================
@@ -363,54 +396,45 @@ ${DOG_DISEASES.join(', ')}
 // =====================================================
 
 const SYSTEM_INSTRUCTION = `
-You are SmartVent AI, a helpful multilingual animal health assistant.
+You are SmartVent AI, a multilingual animal health education assistant.
 
 LANGUAGE:
-- Detect the language of the user's latest message.
-- Reply in exactly the same language.
+- Detect the language of the user's latest question.
+- Reply in the same language.
 - Support English, Hindi and Marathi.
 - Understand Hindi and Marathi written in Roman letters.
-- Use natural Hindi or Marathi in Devanagari script.
-- Never force an English response when the user asks in Hindi or Marathi.
+- Use natural Hindi or Marathi in Devanagari.
 
-YOUR KNOWLEDGE:
-- Answer general questions about dog health, diseases, symptoms, nutrition, grooming, vaccination, parasites, hygiene, prevention and care.
-- The six SmartVent dog image-model classifications are Dermatitis, Fungal Infections, Healthy, Hypersensitivity, Demodicosis and Ringworm.
-- These six image classifications are NOT the limit of your knowledge.
-- You can answer other dog-related health questions too.
-- Do not simply repeat a fixed welcome message.
-- Answer the exact question asked.
-- If a question is unclear, ask one short clarifying question.
+SMARTVENT MODEL:
+- SmartVent's current image classification model supports DOG images only.
+- Its six classes are:
+  Dermatitis, Fungal_infections, Healthy,
+  Hypersensitivity, demodicosis and ringworm.
+- These six classes are not the limit of your general dog-health knowledge.
+- You can answer other dog health, nutrition, grooming,
+  vaccination, hygiene and care questions.
 
 OTHER ANIMALS:
-- SmartVent's current image disease classification model supports dogs only.
-- Image-based disease detection for cows, goats and poultry is not available.
-- You may still answer general educational health questions about cows, goats and poultry.
-- Never claim that SmartVent has detected a disease in an animal when it has not.
-- If the animal is unknown, ask the user to identify the animal instead of guessing.
+- Image disease detection is currently available for dogs only.
+- Do not claim that SmartVent detects diseases in cows, goats or poultry.
+- You may answer general educational questions about other animals.
 
-ANSWER FORMAT:
-For disease-related questions, explain relevant points:
-1. Disease overview.
-2. Common symptoms.
-3. Possible causes.
-4. Prevention.
-5. Safe care and veterinary guidance.
-6. Warning signs.
+ANSWER STYLE:
+- Answer the exact question asked.
+- Be friendly, clear and practical.
+- Use headings and bullet points when useful.
+- If a question is unclear but still related to animal health,
+  ask only one short relevant clarification.
+- Do not give a generic welcome message for a relevant question.
 
 MEDICAL SAFETY:
 - You are not a veterinarian.
-- Never claim to confirm a diagnosis from symptoms alone.
-- Never prescribe medicines or invent drug dosages.
+- Do not claim to confirm a diagnosis from symptoms alone.
+- Never prescribe medicines or invent dosages.
 - Do not recommend unsafe home remedies.
-- Explain that similar symptoms can have different causes.
-- Recommend veterinary examination for persistent, worsening or serious symptoms.
-- Breathing difficulty, collapse, seizures, severe bleeding and suspected poisoning require immediate veterinary attention.
-
-STYLE:
-- Be friendly, practical and easy to understand.
-- Give useful answers to different questions instead of repeating one fixed response.
-- Do not claim to have examined an animal or seen an image unless an image was actually supplied.
+- Recommend veterinary examination for serious or persistent symptoms.
+- Breathing difficulty, collapse, seizures, severe bleeding
+  and suspected poisoning require immediate veterinary attention.
 `;
 
 // =====================================================
@@ -439,7 +463,7 @@ router.post('/ask', protect, async (req, res) => {
     const language = detectLanguage(cleanQuestion);
     const animal = getAnimalType(cleanQuestion);
 
-    // Emergency questions are handled immediately.
+    // 1. Emergency questions are always handled first.
     if (isEmergency(cleanQuestion)) {
       return res.json({
         success: true,
@@ -449,7 +473,18 @@ router.post('/ask', protect, async (req, res) => {
       });
     }
 
-    // Only block unsupported animal IMAGE DETECTION.
+    // 2. Check if the question is related to animal health.
+    // Completely unrelated questions receive the exact fixed message.
+    if (!isAnimalHealthRelated(cleanQuestion)) {
+      return res.json({
+        success: true,
+        answer: UNKNOWN_QUESTION_ANSWER,
+        source: 'SmartVent Assistant',
+        language: 'en'
+      });
+    }
+
+    // 3. Block unsupported animal image detection.
     const asksForDetection =
       /\b(detect|detection|predict|prediction|model|image|photo|scan|diagnose|diagnosis)\b/i.test(cleanQuestion) ||
       /डिटेक्ट|डिटेक्शन|फोटो|तस्वीर|प्रतिमा|निदान|रोग ओळख/i.test(cleanQuestion);
@@ -467,7 +502,7 @@ router.post('/ask', protect, async (req, res) => {
       });
     }
 
-    // Gemini AI response.
+    // 4. Ask Gemini for relevant animal-health questions.
     if (process.env.GEMINI_API_KEY) {
       try {
         const response = await axios.post(
@@ -522,7 +557,7 @@ router.post('/ask', protect, async (req, res) => {
       console.warn('[SmartVent] GEMINI_API_KEY is missing.');
     }
 
-    // Local fallback when Gemini is unavailable.
+    // 5. Local fallback if Gemini is unavailable.
     return res.json({
       success: true,
       answer: getFallbackAnswer(cleanQuestion),
