@@ -327,42 +327,26 @@ Note: This is general educational information, not a confirmed diagnosis. Consul
 
   // Unknown animal / unclear question: no disease-class list.
   if (language === 'hi') {
-    return `मैं आपके सवाल को पूरी तरह समझ नहीं पाया।
+    return `नमस्ते! मैं SmartVent AI Animal Health Assistant हूँ।
 
-कृपया बताएं:
-• किस जानवर के बारे में पूछ रहे हैं?
-• उसे कौन-से लक्षण दिखाई दे रहे हैं?
-• समस्या कब से है?
+मैं कुत्तों की बीमारियों, लक्षणों, कारणों, बचाव और देखभाल से संबंधित जानकारी दे सकता हूँ।
 
-मैं पशुओं के स्वास्थ्य, बीमारी के लक्षण, बचाव, स्वच्छता और देखभाल के बारे में सामान्य जानकारी दे सकता हूँ।
-
-अगर जानवर की हालत गंभीर है, तो तुरंत पशु चिकित्सक से संपर्क करें।`;
+कृपया अपने प्रश्न को थोड़ा विस्तार से पूछें। मैं सामान्य पशु स्वास्थ्य मार्गदर्शन दे सकता हूँ, लेकिन बीमारी की पुष्टि या दवाइयों का prescription नहीं दे सकता।`;
   }
 
   if (language === 'mr') {
-    return `मला तुमचा प्रश्न पूर्णपणे समजला नाही.
+    return `नमस्कार! मी SmartVent AI Animal Health Assistant आहे.
 
-कृपया सांगा:
-• कोणत्या प्राण्याबद्दल विचारत आहात?
-• त्या प्राण्यामध्ये कोणती लक्षणे दिसत आहेत?
-• ही समस्या किती दिवसांपासून आहे?
+मी कुत्र्यांचे आजार, लक्षणे, कारणे, प्रतिबंध आणि काळजी याबद्दल माहिती देऊ शकतो.
 
-मी प्राण्यांचे आरोग्य, आजारांची लक्षणे, प्रतिबंध, स्वच्छता आणि काळजी याबद्दल सामान्य माहिती देऊ शकतो.
-
-प्राण्याची प्रकृती गंभीर असल्यास त्वरित पशुवैद्यकांशी संपर्क साधा.`;
+कृपया तुमचा प्रश्न थोडा सविस्तर विचारा. मी सामान्य पशुवैद्यकीय मार्गदर्शन देऊ शकतो, परंतु आजाराचे निश्चित निदान किंवा औषधांचे prescription देऊ शकत नाही.`;
   }
 
-  return `I'm not fully sure what you are asking.
+  return `Hello! I am SmartVent AI Animal Health Assistant.
 
-Could you please tell me:
-• Which animal are you asking about?
-• What symptoms are you noticing?
-• How long has the problem been present?
+I can help with dog health, diseases, symptoms, possible causes, prevention, hygiene, care and veterinary guidance.
 
-I can help with animal health, disease information, symptoms, prevention, hygiene and general care.
-
-For serious symptoms, please contact a veterinarian.`;
-}
+Please describe your question in more detail. I cannot confirm a diagnosis or prescribe medicines.`;
 
 // =====================================================
 // GEMINI SYSTEM INSTRUCTIONS
