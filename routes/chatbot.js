@@ -33,11 +33,11 @@ const UNKNOWN_QUESTION_ANSWER =
 
 // Dog-related questions for which an answer is unavailable
 const UNKNOWN_DOG_QUESTION_ANSWER = {
-  en: "I'm not sure about that particular question. 🐕 Please ask me another question related to dog health, diseases, symptoms, prevention, nutrition or general dog care. For accurate medical advice, please consult a veterinarian.",
+  en: "I'm not sure about that particular question.  Please ask me another question related to dog health, diseases, symptoms, prevention, nutrition or general dog care. For accurate medical advice, please consult a veterinarian.",
 
-  hi: "मुझे इस विशेष सवाल का सही जवाब नहीं मिल पाया। 🐕 कृपया कुत्तों के स्वास्थ्य, बीमारियों, लक्षणों, बचाव, पोषण या देखभाल से संबंधित कोई दूसरा सवाल पूछें। सही चिकित्सा सलाह के लिए पशु चिकित्सक से संपर्क करें।",
+  hi: "मुझे इस विशेष सवाल का सही जवाब नहीं मिल पाया।  कृपया कुत्तों के स्वास्थ्य, बीमारियों, लक्षणों, बचाव, पोषण या देखभाल से संबंधित कोई दूसरा सवाल पूछें। सही चिकित्सा सलाह के लिए पशु चिकित्सक से संपर्क करें।",
 
-  mr: "मला या विशिष्ट प्रश्नाचे योग्य उत्तर देता आले नाही. 🐕 कृपया कुत्र्यांचे आरोग्य, आजार, लक्षणे, प्रतिबंध, पोषण किंवा काळजी याबद्दल दुसरा प्रश्न विचारा. योग्य वैद्यकीय सल्ल्यासाठी पशुवैद्यकांचा सल्ला घ्या."
+  mr: "मला या विशिष्ट प्रश्नाचे योग्य उत्तर देता आले नाही.  कृपया कुत्र्यांचे आरोग्य, आजार, लक्षणे, प्रतिबंध, पोषण किंवा काळजी याबद्दल दुसरा प्रश्न विचारा. योग्य वैद्यकीय सल्ल्यासाठी पशुवैद्यकांचा सल्ला घ्या."
 };
 
 // =====================================================
