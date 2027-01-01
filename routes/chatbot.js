@@ -16,6 +16,15 @@ const GEMINI_URL =
 // English | Hindi | Marathi
 // =====================================================
 
+const DOG_DISEASES = [
+  'Dermatitis',
+  'Fungal_infections',
+  'Healthy',
+  'Hypersensitivity',
+  'demodicosis',
+  'ringworm'
+];
+
 const DISEASE_KNOWLEDGE = {
   dermatitis: {
     name: 'Dermatitis',
@@ -325,28 +334,29 @@ ${disease.care}
 Note: This is general educational information, not a confirmed diagnosis. Consult a veterinarian.`;
   }
 
-  // Unknown animal / unclear question: no disease-class list.
+  // Unknown / unclear question response
+  // This is the only fallback message changed as requested.
+
   if (language === 'hi') {
     return `नमस्ते! मैं SmartVent AI Animal Health Assistant हूँ।
 
-मैं कुत्तों की बीमारियों, लक्षणों, कारणों, बचाव और देखभाल से संबंधित जानकारी दे सकता हूँ।
+मैं कुत्तों की इन 6 supported disease classes में मदद कर सकता हूँ:
+${DOG_DISEASES.join(', ')}
 
-कृपया अपने प्रश्न को थोड़ा विस्तार से पूछें। मैं सामान्य पशु स्वास्थ्य मार्गदर्शन दे सकता हूँ, लेकिन बीमारी की पुष्टि या दवाइयों का prescription नहीं दे सकता।`;
+कृपया अपने प्रश्न को थोड़ा विस्तार से पूछें।`;
   }
 
   if (language === 'mr') {
     return `नमस्कार! मी SmartVent AI Animal Health Assistant आहे.
 
-मी कुत्र्यांचे आजार, लक्षणे, कारणे, प्रतिबंध आणि काळजी याबद्दल माहिती देऊ शकतो.
+मी कुत्र्यांच्या या 6 supported disease classes बद्दल मदत करू शकतो:
+${DOG_DISEASES.join(', ')}
 
-कृपया तुमचा प्रश्न थोडा सविस्तर विचारा. मी सामान्य पशुवैद्यकीय मार्गदर्शन देऊ शकतो, परंतु आजाराचे निश्चित निदान किंवा औषधांचे prescription देऊ शकत नाही.`;
+कृपया तुमचा प्रश्न थोडा सविस्तर विचारा.`;
   }
 
-  return `Hello! I am SmartVent AI Animal Health Assistant.
-
-I can help with dog health, diseases, symptoms, possible causes, prevention, hygiene, care and veterinary guidance.
-
-Please describe your question in more detail. I cannot confirm a diagnosis or prescribe medicines.`;
+  return `Hello! I am SmartVent AI Animal Health Assistant. I can help with these 6 supported dog disease classes: ${DOG_DISEASES.join(', ')}.`;
+}
 
 // =====================================================
 // GEMINI SYSTEM INSTRUCTIONS
@@ -378,7 +388,6 @@ OTHER ANIMALS:
 - You may still answer general educational health questions about cows, goats and poultry.
 - Never claim that SmartVent has detected a disease in an animal when it has not.
 - If the animal is unknown, ask the user to identify the animal instead of guessing.
-- Do not list the six dog classes when the user asks an unrelated or unclear question.
 
 ANSWER FORMAT:
 For disease-related questions, explain relevant points:
@@ -513,7 +522,7 @@ router.post('/ask', protect, async (req, res) => {
       console.warn('[SmartVent] GEMINI_API_KEY is missing.');
     }
 
-    // Local fallback: never show the fixed six-class welcome message.
+    // Local fallback when Gemini is unavailable.
     return res.json({
       success: true,
       answer: getFallbackAnswer(cleanQuestion),
